@@ -688,14 +688,15 @@ function buildGrinchElf() {
 }
 
 /**
- * Builds a skyscraper obstacle (70% of the path width) that fades out as the
- * player approaches so it never blocks the side lanes. All materials that
+ * Builds a skyscraper obstacle centered on its lane, with a randomized height
+ * and a width of up to 80% of the path width. It fades out as the player
+ * approaches so it never blocks the view of the lanes. All materials that
  * should fade are collected in `b.userData.fadeMats`.
  */
 function buildTower() {
   const b = new THREE.Group();
-  const width = 2.7 * 0.7;   // 70% of path width
-  const height = 25 + Math.random() * 15;
+  const width = (0.6 + Math.random() * 0.2) * 2.7;   // 60–80% of path width (max 80%)
+  const height = 25 + Math.random() * 15;            // randomized height
   const colors = [0x556677, 0x6d4c33, 0x7a8a99, 0x8b6f52];
 
   const fadeMats = [];
@@ -1148,13 +1149,14 @@ function animate() {
         });
       }
       if (o.type === 'tower') {
-        // Fade out smoothly as the tower approaches the player's z position,
-        // so it never blocks the view of the side lanes.
+        // Fade out smoothly and early as the tower approaches the player's z
+        // position, so it never blocks the view of the lanes.
         const z = o.group.position.z;
-        const fadeStart = -26;                 // start fading this far ahead
+        const fadeStart = -45;   // start fading this far ahead
+        const fadeEnd   = -4;    // fully (near-)transparent by this distance
         if (z > fadeStart) {
-          const f = Math.min(1, (z - fadeStart) / 24); // 0 far -> 1 close
-          const targetOpacity = 1 - 0.72 * f;
+          const f = Math.min(1, (z - fadeStart) / (fadeEnd - fadeStart)); // 0 far -> 1 close
+          const targetOpacity = Math.max(0.05, 1 - f);
           for (const m of o.group.userData.fadeMats) {
             m.opacity = targetOpacity;
           }
