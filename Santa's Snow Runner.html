@@ -59,6 +59,10 @@ let laneDashes = [];
 const LANES = [-3.2, 0, 3.2];
 const PLAY_Y = 0;
 const FOG_Y = -5;
+// Half-width of the clear corridor around the lanes (outer lane edge + margin).
+// Background city buildings are kept outside |x| >= PATH_HALF_WIDTH so they
+// never overlap the play paths.
+const PATH_HALF_WIDTH = 5;
 let laneIndex = 1;
 let targetX = LANES[1];
 let speed = 18;
@@ -799,6 +803,10 @@ function buildCityBuilding() {
   const tall = Math.random() < 0.3;
   const w = 3 + Math.random() * 3;
   const d = 3 + Math.random() * 3;
+  // Footprint half-widths, used by buildCity/recycling to keep buildings clear
+  // of the play paths.
+  g.userData.halfW = w / 2;
+  g.userData.halfD = d / 2;
 
   if (tall) {
     const height = 15 + Math.random() * 15;
@@ -842,16 +850,22 @@ function buildCityBuilding() {
 
 /**
  * Populates the city skyline by scattering city buildings in a grid behind
- * the play area (skipping the centre column near the start). Each building is
- * stored in `cityBuildings` so the animate loop can recycle them.
+ * the play area. Each building is pushed outward until its footprint clears
+ * the play paths (|x| >= PATH_HALF_WIDTH), so no background building ever
+ * encroaches on the lanes. Buildings are stored in `cityBuildings` so the
+ * animate loop can recycle them.
  */
 function buildCity() {
   for (let z = 10; z > -180; z -= 9) {
     for (let x = -65; x <= 65; x += 9) {
-      if (Math.abs(x) < 2 && z > -20) continue;
       const b = buildCityBuilding();
+      const bx = x + (Math.random() - 0.5) * 4;
+      const minAbsX = PATH_HALF_WIDTH + b.userData.halfW;
+      // Push the building outward (away from the centre) until it clears the path.
+      const side = bx >= 0 ? 1 : -1;
+      const placedX = side * Math.max(Math.abs(bx), minAbsX);
       b.position.set(
-        x + (Math.random() - 0.5) * 4,
+        placedX,
         0,
         z + (Math.random() - 0.5) * 5
       );
@@ -1207,7 +1221,11 @@ function animate() {
       b.position.z += speed * dt;
       if (b.position.z > 20) {
         b.position.z -= 200;
-        b.position.x += (Math.random() - 0.5) * 3;
+        // Re-randomise x but keep the building clear of the play paths.
+        const side = b.position.x >= 0 ? 1 : -1;
+        const minAbsX = PATH_HALF_WIDTH + b.userData.halfW;
+        const jittered = Math.abs(b.position.x) + (Math.random() - 0.5) * 3;
+        b.position.x = side * Math.max(minAbsX, jittered);
       }
     }
 
