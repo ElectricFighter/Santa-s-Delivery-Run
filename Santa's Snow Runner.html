@@ -425,61 +425,88 @@ function buildDrone() {
 }
 
 /**
- * Builds a detailed pigeon obstacle: plump body, iridescent neck ring, head
- * with eyes and eye-rings, beak with cere, layered wings (inner wing plus
- * darker feather tips), a fanned tail and dangling feet. Wing groups are
- * tagged with userData.wingSide so the animate loop can flap them.
+ * Builds a highly detailed pigeon obstacle: two-tone plump body with a pale
+ * breast, glossy iridescent neck ring, head with orange eyes (pupils and
+ * specular glints) ringed in white, a two-part beak with nostrils on a bumpy
+ * cere, layered wings (coverts, a dark secondary band and a five-feather
+ * primary fan), a five-feather fan tail with dark bands, and scaly legs with
+ * splayed three-toed feet. Wing groups are tagged with userData.wingSide so
+ * the animate loop can flap them.
  */
 function buildPigeon() {
   const p = new THREE.Group();
   const bodyMat   = new THREE.MeshPhongMaterial({ color: 0x9aa4b0 });
+  const breastMat = new THREE.MeshPhongMaterial({ color: 0xc7cdd6 });
   const darkMat   = new THREE.MeshPhongMaterial({ color: 0x626d7a });
-  const neckMat   = new THREE.MeshPhongMaterial({ color: 0x4a6741, emissive: 0x16221a }); // iridescent green
+  const neckMat   = new THREE.MeshPhongMaterial({ color: 0x4a6741, emissive: 0x16221a, specular: 0x99ffcc, shininess: 80 }); // iridescent green
   const beakMat   = new THREE.MeshPhongMaterial({ color: 0x33383e });
   const eyeMat    = new THREE.MeshPhongMaterial({ color: 0xff8c1a, emissive: 0x663500 }); // orange eyes
+  const pupilMat  = new THREE.MeshPhongMaterial({ color: 0x111111 });
   const feetMat   = new THREE.MeshPhongMaterial({ color: 0xd94f4f });
   const wingMat   = new THREE.MeshPhongMaterial({ color: 0x6e7885 });
+  const covertMat = new THREE.MeshPhongMaterial({ color: 0x828c99 });
   const wingTipMat= new THREE.MeshPhongMaterial({ color: 0x3a424c });
+  const ringMat   = new THREE.MeshPhongMaterial({ color: 0xffffff });
 
-  // Plump body
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 14), bodyMat);
+  // Plump two-tone body with a pale breast patch
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), bodyMat);
   body.scale.set(1, 0.9, 1.45);
   body.castShadow = true;
   p.add(body);
+  const breast = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 14), breastMat);
+  breast.scale.set(0.85, 0.75, 0.85);
+  breast.position.set(0, -0.07, -0.16);
+  p.add(breast);
 
-  // Iridescent neck ring
-  const neck = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.06, 8, 14), neckMat);
+  // Glossy iridescent neck ring
+  const neck = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.06, 10, 18), neckMat);
   neck.rotation.x = Math.PI / 2.2;
   neck.position.set(0, 0.14, -0.28);
   p.add(neck);
 
   // Head
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), darkMat);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 14), darkMat);
   head.position.set(0, 0.24, -0.4);
   p.add(head);
 
-  // Eyes on both sides
+  // Eyes on both sides with pupils, glints and white orbital rings
   for (const side of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), eyeMat);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), eyeMat);
     eye.position.set(side * 0.11, 0.28, -0.44);
     p.add(eye);
-    const eyeRing = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 10), new THREE.MeshPhongMaterial({ color: 0xffffff }));
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 8), pupilMat);
+    pupil.position.set(side * 0.125, 0.285, -0.465);
+    p.add(pupil);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6),
+      new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x888888 }));
+    glint.position.set(side * 0.128, 0.298, -0.452);
+    p.add(glint);
+    const eyeRing = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.012, 6, 12), ringMat);
     eyeRing.position.set(side * 0.115, 0.28, -0.44);
     eyeRing.rotation.y = Math.PI / 2;
     p.add(eyeRing);
   }
 
-  // Beak with cere
+  // Two-part beak (upper + lower mandible) on a bumpy cere with nostrils
   const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 8), beakMat);
   beak.rotation.x = -Math.PI / 2;
   beak.position.set(0, 0.22, -0.56);
   p.add(beak);
+  const lowerBeak = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.09, 6), beakMat);
+  lowerBeak.rotation.x = -Math.PI / 2;
+  lowerBeak.position.set(0, 0.2, -0.545);
+  p.add(lowerBeak);
   const cere = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.045, 0.05),
     new THREE.MeshPhongMaterial({ color: 0xe8e4d8 }));
   cere.position.set(0, 0.26, -0.52);
   p.add(cere);
+  for (const side of [-1, 1]) {
+    const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), pupilMat);
+    nostril.position.set(side * 0.018, 0.27, -0.535);
+    p.add(nostril);
+  }
 
-  // Detailed wings: inner wing + darker primary feathers
+  // Layered wings: inner wing, covert row, secondary band, primary feather fan
   for (const side of [-1, 1]) {
     const wingGroup = new THREE.Group();
     wingGroup.position.set(side * 0.2, 0.12, 0);
@@ -488,11 +515,25 @@ function buildPigeon() {
     inner.position.set(side * 0.21, 0, 0);
     wingGroup.add(inner);
 
-    // Layered feather tips
-    for (let f = 0; f < 3; f++) {
-      const feather = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.09), wingTipMat);
-      feather.position.set(side * (0.45 + f * 0.03), -0.01, -0.14 + f * 0.12);
-      feather.rotation.y = side * (0.15 + f * 0.08);
+    // Overlapping covert feathers along the leading edge
+    for (let c = 0; c < 4; c++) {
+      const covert = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.1), covertMat);
+      covert.position.set(side * (0.08 + c * 0.11), 0.022, -0.15);
+      covert.rotation.y = side * 0.12;
+      wingGroup.add(covert);
+    }
+
+    // Dark secondary feather band
+    const secondaries = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.13), darkMat);
+    secondaries.position.set(side * 0.3, -0.005, 0.13);
+    secondaries.rotation.y = side * 0.08;
+    wingGroup.add(secondaries);
+
+    // Five dark primary feathers fanned out from the wing tip
+    for (let f = 0; f < 5; f++) {
+      const feather = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.07), wingTipMat);
+      feather.position.set(side * (0.46 + f * 0.02), -0.012 - f * 0.004, -0.16 + f * 0.1);
+      feather.rotation.y = side * (0.1 + f * 0.09);
       wingGroup.add(feather);
     }
 
@@ -500,22 +541,37 @@ function buildPigeon() {
     p.add(wingGroup);
   }
 
-  // Fan tail made of 3 feathers
-  for (let f = -1; f <= 1; f++) {
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.32), darkMat);
-    tail.position.set(f * 0.08, 0.05, 0.44);
-    tail.rotation.y = f * 0.25;
-    p.add(tail);
+  // Fan tail of 5 banded feathers
+  for (let f = -2; f <= 2; f++) {
+    const tailGroup = new THREE.Group();
+    tailGroup.position.set(f * 0.07, 0.05, 0.46);
+    tailGroup.rotation.y = f * 0.18;
+    const feather = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.34), darkMat);
+    tailGroup.add(feather);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.024, 0.05), wingTipMat);
+    band.position.z = 0.12;
+    tailGroup.add(band);
+    p.add(tailGroup);
   }
 
-  // Dangling feet
+  // Scaly legs with splayed three-toed feet
   for (const side of [-1, 1]) {
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.12), feetMat);
-    foot.position.set(side * 0.08, -0.24, 0.05);
-    p.add(foot);
-    const legTop = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.1), feetMat);
-    legTop.position.set(side * 0.08, -0.19, 0.05);
-    p.add(legTop);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.013, 0.13, 6), feetMat);
+    leg.position.set(side * 0.08, -0.2, 0.05);
+    p.add(leg);
+    for (let t = -1; t <= 1; t++) {
+      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.015, 0.09), feetMat);
+      toe.position.set(side * 0.08 + t * 0.024, -0.265, -0.01);
+      toe.rotation.y = t * 0.3;
+      p.add(toe);
+      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.007, 0.03, 5), pupilMat);
+      claw.rotation.x = -Math.PI / 2;
+      claw.position.set(side * 0.08 + t * 0.037, -0.265, -0.06);
+      p.add(claw);
+    }
+    const rearToe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.015, 0.06), feetMat);
+    rearToe.position.set(side * 0.08, -0.265, 0.11);
+    p.add(rearToe);
   }
 
   p.position.y = 1.6;
@@ -523,36 +579,47 @@ function buildPigeon() {
 }
 
 /**
- * Builds the Grinch-elf obstacle: fuzzy green torso, belt with gold buckle,
- * big head with pointy nose, angry brows, glowing yellow eyes, jagged-tooth
- * grin, pointy ears, curvy tail, bat-like flapping wings (userData.wingSide)
- * and a droopy stolen Santa hat.
+ * Builds the Grinch-elf obstacle: shaggy green torso covered in fur tufts
+ * with a pale belly patch, belt with gold buckle, big head with a pointy
+ * upturned nose (nostrils), angry brows, glowing yellow eyes with slit
+ * pupils and glints, a dark mouth interior with tongue and jagged teeth
+ * (including side fangs), cheek fur ruff, pointy ears, curvy tail with a
+ * tuft, clawed hands, bat-like flapping wings with finger bones and claws
+ * (userData.wingSide), clawed feet and a droopy stolen Santa hat with a fur
+ * trim and pom-pom.
  */
 function buildGrinchElf() {
   const g = new THREE.Group();
   const green      = new THREE.MeshPhongMaterial({ color: 0x2e8b3e });
   const darkGreen  = new THREE.MeshPhongMaterial({ color: 0x1f6b30 });
+  const bellyMat   = new THREE.MeshPhongMaterial({ color: 0x9fb87a });
   const hatRed     = new THREE.MeshPhongMaterial({ color: 0xcc0000 });
   const white      = new THREE.MeshPhongMaterial({ color: 0xffffff });
   const eyeMat     = new THREE.MeshPhongMaterial({ color: 0xffee00, emissive: 0x665500 });
   const teethMat   = new THREE.MeshPhongMaterial({ color: 0xf5f0dc });
+  const mouthMat   = new THREE.MeshPhongMaterial({ color: 0x5c0f0f });
+  const tongueMat  = new THREE.MeshPhongMaterial({ color: 0xc24545 });
   const wingMemMat = new THREE.MeshPhongMaterial({
     color: 0x1f6b30, transparent: true, opacity: 0.9, side: THREE.DoubleSide
   });
   const beltMat    = new THREE.MeshPhongMaterial({ color: 0x222222 });
   const buckleMat  = new THREE.MeshPhongMaterial({ color: 0xffd700, emissive: 0x665500 });
 
-  // Fuzzy torso (layered spheres give a shaggy silhouette)
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 12), green);
+  // Shaggy torso (layered spheres give a fur silhouette) with belly patch
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 14), green);
   torso.scale.set(0.95, 1.05, 1.1);
   torso.castShadow = true;
   g.add(torso);
-  for (let i = 0; i < 5; i++) {
-    const fuzz = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), darkGreen);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), bellyMat);
+  belly.scale.set(0.85, 0.95, 0.6);
+  belly.position.set(0, -0.03, -0.14);
+  g.add(belly);
+  for (let i = 0; i < 9; i++) {
+    const fuzz = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), darkGreen);
     fuzz.position.set(
       Math.sin(i * 2.1) * 0.28,
-      Math.cos(i * 1.7) * 0.22,
-      0.15 + Math.cos(i * 2.5) * 0.15
+      Math.cos(i * 1.7) * 0.24,
+      0.12 + Math.cos(i * 2.5) * 0.18
     );
     g.add(fuzz);
   }
@@ -566,17 +633,31 @@ function buildGrinchElf() {
   buckle.position.set(0, -0.08, -0.29);
   g.add(buckle);
 
-  // Big head
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 14), green);
+  // Big head with cheek fur ruff
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 16), green);
   head.scale.set(1, 1.05, 0.95);
   head.position.set(0, 0.42, -0.05);
   g.add(head);
+  for (const side of [-1, 1]) {
+    for (let c = 0; c < 3; c++) {
+      const cheek = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 5), darkGreen);
+      cheek.position.set(side * 0.24, 0.36 - c * 0.07, -0.08);
+      cheek.rotation.z = side * -1.9;
+      cheek.rotation.x = 0.3;
+      g.add(cheek);
+    }
+  }
 
-  // Long pointy upturned nose (signature Grinch feature)
+  // Long pointy upturned nose (signature Grinch feature) with nostrils
   const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 8), green);
   nose.rotation.x = -Math.PI / 2.3;
   nose.position.set(0, 0.4, -0.32);
   g.add(nose);
+  for (const side of [-1, 1]) {
+    const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), mouthMat);
+    nostril.position.set(side * 0.025, 0.37, -0.43);
+    g.add(nostril);
+  }
 
   // Angry slanted eyebrows over the eyes
   for (const side of [-1, 1]) {
@@ -586,9 +667,9 @@ function buildGrinchElf() {
     g.add(brow);
   }
 
-  // Glowing yellow eyes with slit pupils
+  // Glowing yellow eyes with slit pupils and specular glints
   for (const side of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), eyeMat);
     eye.position.set(side * 0.1, 0.47, -0.24);
     g.add(eye);
     const pupil = new THREE.Mesh(
@@ -597,9 +678,13 @@ function buildGrinchElf() {
     );
     pupil.position.set(side * 0.1, 0.47, -0.29);
     g.add(pupil);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 6),
+      new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x888888 }));
+    glint.position.set(side * 0.115, 0.49, -0.285);
+    g.add(glint);
   }
 
-  // Wide mischievous grin with jagged teeth
+  // Wide mischievous grin: dark mouth interior, tongue and jagged teeth
   const mouth = new THREE.Mesh(
     new THREE.TorusGeometry(0.14, 0.035, 8, 14, Math.PI),
     new THREE.MeshPhongMaterial({ color: 0x8b1a1a })
@@ -608,11 +693,27 @@ function buildGrinchElf() {
   mouth.rotation.x = Math.PI;
   mouth.rotation.z = Math.PI;
   g.add(mouth);
+  const mouthInner = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), mouthMat);
+  mouthInner.scale.set(1.1, 0.55, 0.5);
+  mouthInner.position.set(0, 0.3, -0.22);
+  g.add(mouthInner);
+  const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), tongueMat);
+  tongue.scale.set(1.2, 0.4, 1);
+  tongue.position.set(0, 0.27, -0.24);
+  g.add(tongue);
   for (let t = -1; t <= 1; t++) {
     const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.05, 4), teethMat);
     tooth.position.set(t * 0.07, 0.33, -0.28);
     tooth.rotation.x = Math.PI;
     g.add(tooth);
+  }
+  // Corner fangs
+  for (const side of [-1, 1]) {
+    const fang = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 4), teethMat);
+    fang.position.set(side * 0.13, 0.31, -0.25);
+    fang.rotation.x = Math.PI;
+    fang.rotation.z = side * 0.3;
+    g.add(fang);
   }
 
   // Long pointy ears
@@ -627,13 +728,29 @@ function buildGrinchElf() {
     g.add(earInner);
   }
 
-  // Curvy tail
+  // Curvy tail with a fur tuft at the tip
   const tailBase = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 6, 10, Math.PI * 0.8), green);
   tailBase.position.set(0, -0.15, 0.3);
   tailBase.rotation.y = Math.PI;
   g.add(tailBase);
+  const tailTuft = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), darkGreen);
+  tailTuft.position.set(0, -0.06, 0.42);
+  g.add(tailTuft);
 
-  // Bat-like wings: bone arm + membrane, animated flapping
+  // Clawed hands tucked near the chest
+  for (const side of [-1, 1]) {
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), green);
+    hand.position.set(side * 0.22, 0.02, -0.2);
+    g.add(hand);
+    for (let f = 0; f < 3; f++) {
+      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.06, 5), teethMat);
+      claw.position.set(side * (0.22 + (f - 1) * 0.02), -0.02, -0.25);
+      claw.rotation.x = Math.PI * 0.85;
+      g.add(claw);
+    }
+  }
+
+  // Bat-like wings: bone arm, finger bones, membrane, animated flapping
   for (const side of [-1, 1]) {
     const wingGroup = new THREE.Group();
     wingGroup.position.set(side * 0.28, 0.18, 0.05);
@@ -643,6 +760,14 @@ function buildGrinchElf() {
     bone.rotation.z = side * -1.1;
     bone.position.set(side * 0.25, 0.1, 0);
     wingGroup.add(bone);
+
+    // Finger bones supporting the membrane
+    for (let f = 0; f < 2; f++) {
+      const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.008, 0.34), darkGreen);
+      finger.position.set(side * (0.38 + f * 0.06), 0.16 - f * 0.1, 0.05);
+      finger.rotation.z = side * -0.7;
+      wingGroup.add(finger);
+    }
 
     // Membrane panel
     const membrane = new THREE.Mesh(new THREE.CircleGeometry(0.45, 3, Math.PI * 0.55, Math.PI * 0.55), wingMemMat);
@@ -663,21 +788,31 @@ function buildGrinchElf() {
     g.add(wingGroup);
   }
 
-  // Tiny dangling feet with claws
+  // Tiny dangling feet with clawed toes
   for (const side of [-1, 1]) {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.16), darkGreen);
     leg.position.set(side * 0.1, -0.35, 0);
     g.add(leg);
-    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), green);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), green);
     foot.scale.set(1, 0.5, 1.3);
     foot.position.set(side * 0.1, -0.45, -0.04);
     g.add(foot);
+    for (let t = -1; t <= 1; t++) {
+      const toeClaw = new THREE.Mesh(new THREE.ConeGeometry(0.01, 0.04, 5), teethMat);
+      toeClaw.rotation.x = -Math.PI / 2;
+      toeClaw.position.set(side * 0.1 + t * 0.018, -0.45, -0.1);
+      g.add(toeClaw);
+    }
   }
 
-  // Droopy stolen-toy Santa hat
+  // Droopy stolen-toy Santa hat with fur trim and pom-pom
   const hatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.08, 10), hatRed);
   hatBase.position.set(0, 0.66, -0.02);
   g.add(hatBase);
+  const hatTrim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.045, 8, 14), white);
+  hatTrim.rotation.x = Math.PI / 2;
+  hatTrim.position.set(0, 0.64, -0.02);
+  g.add(hatTrim);
   const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 8), hatRed);
   hatCone.position.set(0.08, 0.82, 0.12);
   hatCone.rotation.x = 0.7;
