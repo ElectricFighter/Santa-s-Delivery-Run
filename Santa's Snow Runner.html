@@ -63,6 +63,9 @@ const FOG_Y = -5;
 // Background city buildings are kept outside |x| >= PATH_HALF_WIDTH so they
 // never overlap the play paths.
 const PATH_HALF_WIDTH = 5;
+// Upper bound for the ever-increasing run speed so the loop stays playable
+// and collisions can never be tunnelled through.
+const MAX_SPEED = 70;
 let laneIndex = 1;
 let targetX = LANES[1];
 let speed = 18;
@@ -1206,11 +1209,13 @@ function endGame() {
 
 // ============ MAIN LOOP ============
 /**
- * Main render loop. Animates the snow, idles Santa when paused, and — while
- * running — advances speed/score, moves the sleigh and reindeer, spawns and
- * updates obstacles (including per-type behaviour), detects collisions and
- * deliveries, recycles presents, lane dots and city buildings, and follows
- * the camera. Renders the scene each frame.
+ * Main render loop — runs forever via requestAnimationFrame. Animates the
+ * snow, idles Santa when paused, and — while running — advances speed/score
+ * (speed is capped at MAX_SPEED), moves the sleigh and reindeer, spawns waves
+ * at a speed-scaled interval, updates obstacles (including per-type
+ * behaviour), detects collisions and deliveries with a swept segment test
+ * (no tunnelling at any speed/framerate), recycles presents, lane dots and
+ * city buildings, and follows the camera. Renders the scene each frame.
  */
 function animate() {
   requestAnimationFrame(animate);
@@ -1229,7 +1234,7 @@ function animate() {
   }
 
   if (gameRunning) {
-    speed += dt * 0.25;
+    speed = Math.min(MAX_SPEED, speed + dt * 0.25);
     totalDistance += speed * dt;
 
     scoreAcc += speed * dt * 2;
@@ -1258,7 +1263,9 @@ function animate() {
     }
 
     distanceSinceSpawn += speed * dt;
-    const spawnGap = Math.max(18, 32 - totalDistance * 0.01);
+    // Distance-based gap plus a speed-proportional term so waves always keep
+    // a minimum reaction time apart, even at max speed.
+    const spawnGap = Math.max(18, 32 - totalDistance * 0.01) + speed * 0.55;
     if (distanceSinceSpawn > spawnGap) {
       distanceSinceSpawn = 0;
       spawnWave();
@@ -1266,6 +1273,7 @@ function animate() {
 
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const o = obstacles[i];
+      const prevZ = o.group.position.z;
       o.group.position.z += speed * dt;
 
       if (o.type === 'drone') {
@@ -1314,7 +1322,11 @@ function animate() {
 
 
       const dz = o.group.position.z;
-      if (Math.abs(dz) < 1.4 && !o.hit && !o.delivered) {
+      // Swept test: the obstacle's movement segment [prevZ, dz] must overlap
+      // the player window [-1.4, 1.4]. This cannot be tunnelled through at
+      // any speed or framerate (a point sample would be missed when
+      // speed * dt exceeds the window width).
+      if (prevZ < 1.4 && dz > -1.4 && !o.hit && !o.delivered) {
         const dx = Math.abs(santaGroup.position.x - o.group.position.x);
         if (o.type === 'chimney') {
           if (dx < 1.8) deliverPresents(o);
