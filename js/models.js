@@ -479,14 +479,17 @@
   }
 
   /**
-   * Builds the Grinch-elf obstacle: shaggy green torso covered in fur tufts
-   * with a pale belly patch, belt with gold buckle, big head with a pointy
-   * upturned nose (nostrils), angry brows, glowing yellow eyes with slit
-   * pupils and glints, a dark mouth interior with tongue and jagged teeth
-   * (including side fangs), cheek fur ruff, pointy ears, curvy tail with a
-   * tuft, clawed hands, bat-like flapping wings with finger bones and claws
-   * (userData.wingSide), clawed feet and a droopy stolen Santa hat with a fur
-   * trim and pom-pom.
+   * Builds the Grinch-elf obstacle: a small shaggy green
+   * character with Grinch features (pointy upturned nose with nostrils,
+   * angry brows, glowing yellow slit-pupil eyes with glints, a jagged-tooth
+   * grin with corner fangs and tongue, cheek fur ruff, fur tufts) dressed
+   * as an elf (pointy ears, frilly white collar with jingle bells, candy-
+   * cane striped tights, curled elf shoes with gold bells, a droopy elf
+   * hat with fur trim and a bell-tipped pom-pom). It has clawed hands and
+   * small translucent wings mounted on its back (userData.wingSide tags the
+   * wing groups so the animate loop beats them on the y axis, sweeping the
+   * wingtips toward the back and back out). The model is authored facing
+   * +z, directly at the player.
    */
   function buildGrinchElf() {
     const g = new THREE.Group();
@@ -505,64 +508,80 @@
     const beltMat    = new THREE.MeshPhongMaterial({ color: 0x222222 });
     const buckleMat  = new THREE.MeshPhongMaterial({ color: 0xffd700, emissive: 0x665500 });
 
-    // Shaggy torso (layered spheres give a fur silhouette) with belly patch
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 14), green);
-    torso.scale.set(0.95, 1.05, 1.1);
+    // Shaggy torso (layered spheres give a fur silhouette) with a pale belly
+    // patch on the player-facing (+z) side
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 14), green);
+    torso.scale.set(1, 1.05, 0.95);
+    torso.position.y = -0.02;
     torso.castShadow = true;
     g.add(torso);
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), bellyMat);
-    belly.scale.set(0.85, 0.95, 0.6);
-    belly.position.set(0, -0.03, -0.14);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), bellyMat);
+    belly.scale.set(0.85, 0.95, 0.55);
+    belly.position.set(0, -0.04, 0.15);
     g.add(belly);
-    for (let i = 0; i < 9; i++) {
-      const fuzz = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), darkGreen);
+    for (let i = 0; i < 8; i++) {
+      const fuzz = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 6), darkGreen);
       fuzz.position.set(
-        Math.sin(i * 2.1) * 0.28,
-        Math.cos(i * 1.7) * 0.24,
-        0.12 + Math.cos(i * 2.5) * 0.18
+        Math.sin(i * 2.1) * 0.26,
+        Math.cos(i * 1.7) * 0.22,
+        -0.1 + Math.cos(i * 2.5) * 0.16
       );
       g.add(fuzz);
     }
 
-    // Belt with gold buckle
-    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.045, 8, 16), beltMat);
+    // Belt with a gold buckle on the front
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.045, 8, 16), beltMat);
     belt.rotation.x = Math.PI / 2;
-    belt.position.y = -0.08;
+    belt.position.y = -0.1;
     g.add(belt);
     const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, 0.04), buckleMat);
-    buckle.position.set(0, -0.08, -0.29);
+    buckle.position.set(0, -0.1, 0.27);
     g.add(buckle);
 
-    // Big head with cheek fur ruff
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 16), green);
-    head.scale.set(1, 1.05, 0.95);
-    head.position.set(0, 0.42, -0.05);
+    // Big chibi head with a cheek fur ruff
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), green);
+    head.scale.set(1, 1.02, 0.95);
+    head.position.set(0, 0.44, 0.02);
     g.add(head);
     for (const side of [-1, 1]) {
       for (let c = 0; c < 3; c++) {
         const cheek = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 5), darkGreen);
-        cheek.position.set(side * 0.24, 0.36 - c * 0.07, -0.08);
+        cheek.position.set(side * 0.26, 0.38 - c * 0.07, -0.04);
         cheek.rotation.z = side * -1.9;
-        cheek.rotation.x = 0.3;
+        cheek.rotation.x = -0.3;
         g.add(cheek);
       }
     }
 
-    // Long pointy upturned nose (signature Grinch feature) with nostrils
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 8), green);
-    nose.rotation.x = -Math.PI / 2.3;
-    nose.position.set(0, 0.4, -0.32);
+    // Frilly white elf collar ringed with small gold jingle bells
+    for (let c = 0; c < 10; c++) {
+      const a = (c / 10) * Math.PI * 2;
+      const frill = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), white);
+      frill.position.set(Math.cos(a) * 0.25, 0.2, 0.02 + Math.sin(a) * 0.25);
+      g.add(frill);
+      if (c % 2 === 0) {
+        const bell = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), buckleMat);
+        bell.position.set(Math.cos(a) * 0.28, 0.14, 0.02 + Math.sin(a) * 0.28);
+        g.add(bell);
+      }
+    }
+
+    // Long pointy upturned nose (signature Grinch feature) pointing up and
+    // toward the player, with nostrils near its tip
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.32, 8), green);
+    nose.rotation.x = Math.PI / 2.3;
+    nose.position.set(0, 0.42, 0.3);
     g.add(nose);
     for (const side of [-1, 1]) {
       const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), mouthMat);
-      nostril.position.set(side * 0.025, 0.37, -0.43);
+      nostril.position.set(side * 0.03, 0.43, 0.42);
       g.add(nostril);
     }
 
-    // Angry slanted eyebrows over the eyes
+    // Angry slanted eyebrows (outer ends raised) over the eyes
     for (const side of [-1, 1]) {
       const brow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.03), darkGreen);
-      brow.position.set(side * 0.1, 0.53, -0.22);
+      brow.position.set(side * 0.1, 0.55, 0.24);
       brow.rotation.z = side * 0.55;
       g.add(brow);
     }
@@ -570,157 +589,155 @@
     // Glowing yellow eyes with slit pupils and specular glints
     for (const side of [-1, 1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), eyeMat);
-      eye.position.set(side * 0.1, 0.47, -0.24);
+      eye.position.set(side * 0.1, 0.49, 0.26);
       g.add(eye);
       const pupil = new THREE.Mesh(
         new THREE.BoxGeometry(0.015, 0.05, 0.02),
         new THREE.MeshPhongMaterial({ color: 0x111111 })
       );
-      pupil.position.set(side * 0.1, 0.47, -0.29);
+      pupil.position.set(side * 0.1, 0.49, 0.31);
       g.add(pupil);
       const glint = new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 6),
         new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x888888 }));
-      glint.position.set(side * 0.115, 0.49, -0.285);
+      glint.position.set(side * 0.115, 0.51, 0.305);
       g.add(glint);
     }
 
-    // Wide mischievous grin: dark mouth interior, tongue and jagged teeth
+    // Wide mischievous grin: lip line, dark mouth interior, tongue and
+    // jagged teeth with corner fangs
     const mouth = new THREE.Mesh(
-      new THREE.TorusGeometry(0.14, 0.035, 8, 14, Math.PI),
+      new THREE.TorusGeometry(0.13, 0.032, 8, 14, Math.PI),
       new THREE.MeshPhongMaterial({ color: 0x8b1a1a })
     );
-    mouth.position.set(0, 0.3, -0.2);
+    mouth.position.set(0, 0.3, 0.22);
     mouth.rotation.x = Math.PI;
-    mouth.rotation.z = Math.PI;
     g.add(mouth);
-    const mouthInner = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), mouthMat);
+    const mouthInner = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), mouthMat);
     mouthInner.scale.set(1.1, 0.55, 0.5);
-    mouthInner.position.set(0, 0.3, -0.22);
+    mouthInner.position.set(0, 0.29, 0.2);
     g.add(mouthInner);
-    const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), tongueMat);
+    const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), tongueMat);
     tongue.scale.set(1.2, 0.4, 1);
-    tongue.position.set(0, 0.27, -0.24);
+    tongue.position.set(0, 0.26, 0.24);
     g.add(tongue);
     for (let t = -1; t <= 1; t++) {
-      const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.05, 4), teethMat);
-      tooth.position.set(t * 0.07, 0.33, -0.28);
+      const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.05, 4), teethMat);
+      tooth.position.set(t * 0.065, 0.32, 0.26);
       tooth.rotation.x = Math.PI;
       g.add(tooth);
     }
     // Corner fangs
     for (const side of [-1, 1]) {
-      const fang = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 4), teethMat);
-      fang.position.set(side * 0.13, 0.31, -0.25);
+      const fang = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.065, 4), teethMat);
+      fang.position.set(side * 0.12, 0.3, 0.24);
       fang.rotation.x = Math.PI;
       fang.rotation.z = side * 0.3;
       g.add(fang);
     }
 
-    // Long pointy ears
+    // Long pointy elf ears with darker inner cones
     for (const side of [-1, 1]) {
       const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.32, 6), green);
-      ear.position.set(side * 0.3, 0.47, 0.02);
+      ear.position.set(side * 0.32, 0.49, 0.0);
       ear.rotation.z = side * -1.3;
       g.add(ear);
       const earInner = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.18, 6), darkGreen);
-      earInner.position.set(side * 0.31, 0.47, 0.0);
+      earInner.position.set(side * 0.33, 0.49, 0.02);
       earInner.rotation.z = side * -1.3;
       g.add(earInner);
     }
 
-    // Curvy tail with a fur tuft at the tip
-    const tailBase = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 6, 10, Math.PI * 0.8), green);
-    tailBase.position.set(0, -0.15, 0.3);
-    tailBase.rotation.y = Math.PI;
-    g.add(tailBase);
-    const tailTuft = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), darkGreen);
-    tailTuft.position.set(0, -0.06, 0.42);
-    g.add(tailTuft);
-
-    // Clawed hands tucked near the chest
+    // Clawed hands held out in front, ready to pinch
     for (const side of [-1, 1]) {
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), green);
-      hand.position.set(side * 0.22, 0.02, -0.2);
+      hand.position.set(side * 0.22, 0.0, 0.2);
       g.add(hand);
       for (let f = 0; f < 3; f++) {
         const claw = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.06, 5), teethMat);
-        claw.position.set(side * (0.22 + (f - 1) * 0.02), -0.02, -0.25);
-        claw.rotation.x = Math.PI * 0.85;
+        claw.position.set(side * (0.22 + (f - 1) * 0.02), -0.04, 0.25);
+        claw.rotation.x = -Math.PI * 0.85;
         g.add(claw);
       }
     }
 
-    // Bat-like wings: bone arm, finger bones, membrane, animated flapping
+    // Small translucent wings mounted on the upper back (-z side). The
+    // membranes are flat ellipses in the x-y plane so they stay face-on to
+    // the player; userData.wingSide tags each group and the animate loop
+    // beats it on the y axis, sweeping the wingtips toward the back and
+    // back out.
     for (const side of [-1, 1]) {
       const wingGroup = new THREE.Group();
-      wingGroup.position.set(side * 0.28, 0.18, 0.05);
+      wingGroup.position.set(side * 0.12, 0.24, -0.24);
 
-      // Wing bone (upper arm)
-      const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.5), darkGreen);
-      bone.rotation.z = side * -1.1;
-      bone.position.set(side * 0.25, 0.1, 0);
-      wingGroup.add(bone);
+      // Bone stem attaching the wing to the shoulder
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.2), darkGreen);
+      stem.position.set(side * 0.06, 0.03, 0.02);
+      stem.rotation.z = side * -1.2;
+      wingGroup.add(stem);
 
-      // Finger bones supporting the membrane
-      for (let f = 0; f < 2; f++) {
-        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.008, 0.34), darkGreen);
-        finger.position.set(side * (0.38 + f * 0.06), 0.16 - f * 0.1, 0.05);
-        finger.rotation.z = side * -0.7;
-        wingGroup.add(finger);
-      }
+      // Upper lobe: tall translucent ellipse fanned outward from the pivot
+      const upper = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), wingMemMat);
+      upper.scale.set(0.55, 1, 1);
+      upper.position.set(side * 0.16, 0.13, 0);
+      upper.rotation.z = side * -0.45;
+      wingGroup.add(upper);
 
-      // Membrane panel
-      const membrane = new THREE.Mesh(new THREE.CircleGeometry(0.45, 3, Math.PI * 0.55, Math.PI * 0.55), wingMemMat);
-      membrane.position.set(side * 0.2, 0, 0.08);
-      membrane.rotation.y = side * 0.5;
-      membrane.scale.set(side, 1, 1);
-      wingGroup.add(membrane);
-
-      // Two finger claws at the wing tip
-      for (let f = 0; f < 2; f++) {
-        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.12, 5), teethMat);
-        claw.position.set(side * (0.42 + f * 0.04), 0.28 - f * 0.06, 0.05);
-        claw.rotation.z = side * -0.8;
-        wingGroup.add(claw);
-      }
+      // Lower lobe: smaller ellipse fanned down from the pivot
+      const lower = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), wingMemMat);
+      lower.scale.set(0.55, 1, 1);
+      lower.position.set(side * 0.14, -0.07, 0);
+      lower.rotation.z = side * 0.55;
+      wingGroup.add(lower);
 
       wingGroup.userData.wingSide = side;
       g.add(wingGroup);
     }
 
-    // Tiny dangling feet with clawed toes
+    // Candy-cane striped elf tights and classic curled-up elf shoes with a
+    // gold jingle bell at each upturned tip
     for (const side of [-1, 1]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.16), darkGreen);
-      leg.position.set(side * 0.1, -0.35, 0);
-      g.add(leg);
-      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), green);
-      foot.scale.set(1, 0.5, 1.3);
-      foot.position.set(side * 0.1, -0.45, -0.04);
-      g.add(foot);
-      for (let t = -1; t <= 1; t++) {
-        const toeClaw = new THREE.Mesh(new THREE.ConeGeometry(0.01, 0.04, 5), teethMat);
-        toeClaw.rotation.x = -Math.PI / 2;
-        toeClaw.position.set(side * 0.1 + t * 0.018, -0.45, -0.1);
-        g.add(toeClaw);
+      const legX = side * 0.1;
+      for (let s = 0; s < 4; s++) {
+        const stripe = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.033, 0.031, 0.045, 8),
+          s % 2 === 0 ? white : beltMat
+        );
+        stripe.position.set(legX, -0.31 - s * 0.045, 0);
+        g.add(stripe);
       }
+
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), hatRed);
+      shoe.scale.set(0.9, 0.7, 1.5);
+      shoe.position.set(legX, -0.5, 0.05);
+      g.add(shoe);
+
+      // Upturned toe curl pointing forward (+z) with a jingle bell on the tip
+      const curl = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 8), hatRed);
+      curl.position.set(legX, -0.46, 0.16);
+      curl.rotation.x = Math.PI / 2.4;
+      g.add(curl);
+      const shoeBell = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), buckleMat);
+      shoeBell.position.set(legX, -0.44, 0.23);
+      g.add(shoeBell);
     }
 
-    // Droopy stolen-toy Santa hat with fur trim and pom-pom
-    const hatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.08, 10), hatRed);
-    hatBase.position.set(0, 0.66, -0.02);
-    g.add(hatBase);
-    const hatTrim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.045, 8, 14), white);
-    hatTrim.rotation.x = Math.PI / 2;
-    hatTrim.position.set(0, 0.64, -0.02);
-    g.add(hatTrim);
-    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 8), hatRed);
-    hatCone.position.set(0.08, 0.82, 0.12);
-    hatCone.rotation.x = 0.7;
-    hatCone.rotation.z = 0.3;
+    // Droopy elf hat: white fur band, red cone flopping to one side and a
+    // white pom-pom tipped with a gold bell
+    const hatBand = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 14), white);
+    hatBand.rotation.x = Math.PI / 2;
+    hatBand.position.set(0, 0.66, 0.0);
+    g.add(hatBand);
+    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.5, 8), hatRed);
+    hatCone.position.set(-0.1, 0.8, -0.1);
+    hatCone.rotation.x = -0.8;
+    hatCone.rotation.z = 0.45;
     g.add(hatCone);
-    const hatBall = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), white);
-    hatBall.position.set(0.24, 0.72, 0.35);
+    const hatBall = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), white);
+    hatBall.position.set(-0.3, 0.74, -0.3);
     g.add(hatBall);
+    const hatBell = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), buckleMat);
+    hatBell.position.set(-0.32, 0.7, -0.36);
+    g.add(hatBell);
 
     g.position.y = 1.5;
     return g;

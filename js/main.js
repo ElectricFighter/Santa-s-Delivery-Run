@@ -255,7 +255,7 @@
           o.group.rotation.y = Math.sin(t * 2 + o.phase) * 0.3 * ramp;
           o.group.traverse(m => {
             if (m.userData && m.userData.wingSide) {
-              m.rotation.z = m.userData.wingSide * (0.5 + Math.sin(t * 15 + o.phase) * 0.6) * ramp;
+              m.rotation.y = m.userData.wingSide * Math.sin(t * 15 + o.phase) * 0.7 * ramp;
             }
           });
         }
