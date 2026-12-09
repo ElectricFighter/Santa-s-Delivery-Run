@@ -55,9 +55,10 @@
 
   /**
    * Builds Santa's group: the red sleigh (base, back, front, gold runners and
-   * three gift boxes), the Santa figure (body, head, beard, hat, arms) and the
-   * harness lines connecting the sleigh to the reindeer positions. Assigns
-   * `state.santaGroup` and `state.sleigh`.
+   * three gift boxes), the Santa figure (body with belt, buckle, buttons and
+   * fur trim, head with eyes, nose, beard and mustache, hat, arms with cuffs
+   * and gloves) and the harness lines connecting the sleigh to the reindeer
+   * positions. Assigns `state.santaGroup` and `state.sleigh`.
    */
   function buildSanta() {
     const santaGroup = new THREE.Group();
@@ -102,45 +103,116 @@
     santaGroup.add(sleigh);
 
     const santa = new THREE.Group();
+    const redMat = new THREE.MeshPhongMaterial({ color: 0xdd1111 });
+    const whiteMat = new THREE.MeshPhongMaterial({ color: 0xffffff });
+    const skinMat = new THREE.MeshPhongMaterial({ color: 0xffccaa });
+    const blackMat = new THREE.MeshPhongMaterial({ color: 0x222222 });
+    const darkRedMat = new THREE.MeshPhongMaterial({ color: 0xcc0000 });
+
     const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.45, 0.55, 0.9, 12),
-      new THREE.MeshPhongMaterial({ color: 0xdd1111 })
+      new THREE.CylinderGeometry(0.45, 0.55, 0.9, 48, 8),
+      redMat
     );
     body.position.y = 1.25; body.castShadow = true;
     santa.add(body);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12),
-      new THREE.MeshPhongMaterial({ color: 0xffccaa })
+    const belly = new THREE.Mesh(
+      new THREE.SphereGeometry(0.48, 32, 24),
+      redMat
     );
+    belly.position.set(0, 1.15, -0.12);
+    belly.scale.set(1, 0.85, 0.9);
+    santa.add(belly);
+
+    const belt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.5, 0.5, 0.14, 48),
+      blackMat
+    );
+    belt.position.y = 1.02;
+    santa.add(belt);
+
+    const buckle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.14, 0.06),
+      new THREE.MeshPhongMaterial({ color: 0xffd700 })
+    );
+    buckle.position.set(0, 1.02, -0.5);
+    santa.add(buckle);
+
+    for (let i = 0; i < 3; i++) {
+      const button = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), blackMat);
+      button.position.set(0, 1.45 - i * 0.18, -0.5);
+      santa.add(button);
+    }
+
+    const collar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.3, 0.09, 16, 32),
+      whiteMat
+    );
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 1.68;
+    santa.add(collar);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 32, 24), skinMat);
     head.position.y = 1.95;
     santa.add(head);
 
-    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10),
-      new THREE.MeshPhongMaterial({ color: 0xffffff })
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12),
+      new THREE.MeshPhongMaterial({ color: 0xff9988 })
     );
-    beard.position.set(0, 1.82, -0.18);
+    nose.position.set(0, 1.93, -0.27);
+    santa.add(nose);
+
+    for (const x of [-0.1, 0.1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), blackMat);
+      eye.position.set(x, 2.02, -0.25);
+      santa.add(eye);
+    }
+
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.24, 32, 24), whiteMat);
+    beard.position.set(0, 1.8, -0.16);
+    beard.scale.set(1, 1.15, 0.9);
     santa.add(beard);
 
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.5, 10),
-      new THREE.MeshPhongMaterial({ color: 0xcc0000 })
+    for (const x of [-0.08, 0.08]) {
+      const mustache = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), whiteMat);
+      mustache.position.set(x, 1.88, -0.26);
+      mustache.scale.set(1.3, 0.7, 0.7);
+      santa.add(mustache);
+    }
+
+    const hatBrim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.26, 0.06, 16, 32),
+      whiteMat
     );
-    hat.position.y = 2.3;
+    hatBrim.rotation.x = Math.PI / 2;
+    hatBrim.position.y = 2.14;
+    santa.add(hatBrim);
+
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.5, 32), darkRedMat);
+    hat.position.y = 2.36;
     santa.add(hat);
 
-    const hatBall = new THREE.Mesh(new THREE.SphereGeometry(0.09),
-      new THREE.MeshPhongMaterial({ color: 0xffffff })
-    );
-    hatBall.position.y = 2.55;
+    const hatBall = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 18), whiteMat);
+    hatBall.position.y = 2.6;
     santa.add(hatBall);
 
     for (const x of [-0.35, 0.35]) {
       const arm = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.08, 0.6),
-        new THREE.MeshPhongMaterial({ color: 0xdd1111 })
+        new THREE.CylinderGeometry(0.08, 0.08, 0.6, 24),
+        redMat
       );
       arm.rotation.x = Math.PI / 2.5;
       arm.position.set(x, 1.45, -0.3);
       santa.add(arm);
+
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 24), whiteMat);
+      cuff.rotation.x = Math.PI / 2.5;
+      cuff.position.set(x, 1.42, -0.55);
+      santa.add(cuff);
+
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 16), blackMat);
+      glove.position.set(x, 1.39, -0.65);
+      santa.add(glove);
     }
 
     santa.position.z = 0.3;
