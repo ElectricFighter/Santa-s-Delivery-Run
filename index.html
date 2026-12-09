@@ -75,6 +75,11 @@ const BUILDING_BOTTOM_Y = -10;
 // BUILDING_BOTTOM_Y; only the top varies within this range.
 const SKYSCRAPER_TOP_MIN = 1.0;
 const SKYSCRAPER_TOP_MAX = -FOG_Y + 6;
+// Shared width range (world units) for tower obstacles and background city
+// skyscrapers: 65–100% of the path width, so both read as the same skyline.
+function skyscraperWidth() {
+  return (0.65 + Math.random() * 0.35) * 2.7;
+}
 let laneIndex = 1;
 let targetX = LANES[1];
 let speed = 18;
@@ -879,13 +884,14 @@ function buildGrinchElf() {
  * BUILDING_BOTTOM_Y (the same bottom line the houses stand on) and its top
  * uses the shared SKYSCRAPER_TOP_MIN/MAX range (the same as background city
  * skyscrapers), so the per-spawn height randomization only moves the top.
- * The width is 50–80% of the path width. It fades out as
+ * The width uses the shared skyscraperWidth() range (65–100% of the path
+ * width). It fades out as
  * the player approaches so it never blocks the view of the lanes. All
  * materials that should fade are collected in `b.userData.fadeMats`.
  */
 function buildTower() {
   const b = new THREE.Group();
-  const width = (0.5 + Math.random() * 0.3) * 2.7;    // 50–80% of path width
+  const width = skyscraperWidth();
   const topY  = SKYSCRAPER_TOP_MIN + Math.random() * (SKYSCRAPER_TOP_MAX - SKYSCRAPER_TOP_MIN);
   const height = topY - BUILDING_BOTTOM_Y;            // fixed base; only the top varies
   const colors = [0x556677, 0x6d4c33, 0x7a8a99, 0x8b6f52];
@@ -994,13 +1000,21 @@ function buildHouseWithChimney() {
  * lit cap and windows, otherwise a shorter house-shaped block with a roof.
  * Both variants stand on the shared BUILDING_BOTTOM_Y ground line; the
  * skyscraper tops are randomised within the shared SKYSCRAPER_TOP_MIN/MAX
- * range, matching the tower obstacles.
+ * range and its footprint uses the shared skyscraperWidth() range, matching
+ * the tower obstacles.
  */
 function buildCityBuilding() {
   const g = new THREE.Group();
   const tall = Math.random() < 0.3;
-  const w = 3 + Math.random() * 3;
-  const d = 3 + Math.random() * 3;
+  // Tall skyscrapers share the tower obstacles' width range; the shorter
+  // house-shaped blocks keep their own random footprint.
+  let w, d;
+  if (tall) {
+    w = d = skyscraperWidth();
+  } else {
+    w = 3 + Math.random() * 3;
+    d = 3 + Math.random() * 3;
+  }
   // Footprint half-widths, used by buildCity/recycling to keep buildings clear
   // of the play paths.
   g.userData.halfW = w / 2;
