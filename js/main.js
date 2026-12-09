@@ -1,22 +1,24 @@
-/**
- * main.js — Entry point and main render loop for Santa's Delivery Run.
- *
- * Boots the game: creates the Three.js scene, camera and renderer, adds the
- * lighting, ground, fog, moon, stars and snowfall, instantiates the models via
- * `SantaGame.models`, wires up input and the start button, and runs the
- * requestAnimationFrame loop that advances speed/score, animates obstacles,
- * detects collisions/deliveries, recycles world objects and follows the
- * camera.
- */
-(function (global) {
-  'use strict';
-  const SG = global.SantaGame;
-  const S = SG.state;
-  const { PLAY_Y, MAX_SPEED, PATH_HALF_WIDTH, FOG_Y } = SG;
-  const models = SG.models;
-  const game = SG.game;
-  const audio = SG.audio;
-  let isPaused = false;
+  /**
+   * main.js — Entry point and main render loop for Santa's Delivery Run.
+   *
+   * Boots the game: creates the Three.js scene, camera and renderer, adds the
+   * lighting, ground, fog, moon, stars and snowfall, instantiates the models via
+   * `SantaGame.models`, wires up input (keyboard and touch) and the start button,
+   * and runs the requestAnimationFrame loop that advances speed/score, animates
+   * obstacles, detects collisions/deliveries, recycles world objects and follows
+   * the camera.
+   */
+  (function (global) {
+    'use strict';
+    const SG = global.SantaGame;
+    const S = SG.state;
+    const { PLAY_Y, MAX_SPEED, PATH_HALF_WIDTH, FOG_Y } = SG;
+    const models = SG.models;
+    const game = SG.game;
+    const audio = SG.audio;
+    let isPaused = false;
+    let touchStartX = 0;
+    let touchStartY = 0;
 
   /**
    * One-time setup: creates the Three.js scene, camera and renderer, adds
@@ -122,10 +124,25 @@
     })));
 
     S.clock = new THREE.Clock();
+    let lastWidth = innerWidth;
+    let lastHeight = innerHeight;
+    
     window.addEventListener('resize', () => {
+      // Trigger pause if viewport dimensions changed significantly (orientation change, resize)
+      const widthChanged = Math.abs(innerWidth - lastWidth) > 100;
+      const heightChanged = Math.abs(innerHeight - lastHeight) > 100;
+      
       S.camera.aspect = innerWidth/innerHeight;
       S.camera.updateProjectionMatrix();
       S.renderer.setSize(innerWidth, innerHeight);
+      
+      // Pause the game if running and dimensions changed significantly
+      if (S.gameRunning && (widthChanged || heightChanged) && !isPaused) {
+        togglePause();
+      }
+      
+      lastWidth = innerWidth;
+      lastHeight = innerHeight;
     });
     document.addEventListener('keydown', game.onKey);
     document.addEventListener('keydown', onPauseToggle);
@@ -133,6 +150,43 @@
     document.getElementById('burgerBtn').addEventListener('click', togglePause);
     document.getElementById('resumeBtn').addEventListener('click', togglePause);
     document.getElementById('volumeSlider').addEventListener('input', onVolumeChange);
+    
+    // Touch controls for mobile devices
+    document.addEventListener('touchstart', onTouchStart, { passive: false });
+    document.addEventListener('touchend', onTouchEnd, { passive: false });
+  }
+
+  /**
+   * Records the starting position of a touch gesture for swipe detection.
+   */
+  function onTouchStart(e) {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }
+
+  /**
+   * Detects horizontal swipes and converts them to lane changes. A swipe is
+   * registered when the horizontal movement exceeds 50px and is greater than
+   * the vertical movement (to avoid conflicts with scrolling).
+   */
+  function onTouchEnd(e) {
+    if (!S.gameRunning) return;
+    
+    const touchEndX = e.changedTouches[0].clientX;
+    const touchEndY = e.changedTouches[0].clientY;
+    const deltaX = touchEndX - touchStartX;
+    const deltaY = touchEndY - touchStartY;
+    
+    // Only register as swipe if horizontal movement dominates and exceeds threshold
+    if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      if (deltaX > 0) {
+        // Swipe right
+        game.onKey({ key: 'ArrowRight' });
+      } else {
+        // Swipe left
+        game.onKey({ key: 'ArrowLeft' });
+      }
+    }
   }
 
   /**

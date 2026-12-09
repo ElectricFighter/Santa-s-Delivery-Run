@@ -9,6 +9,10 @@ Guidance for AI assistants working in this repository.
   There is no build step, linter, or test runner — verify edits by reading
   back the changed regions. Open `index.html` directly in a browser
   (file://) to play.
+- The game is designed to run on both **PC browsers** (desktop/laptop) and
+  **mobile devices** (smartphones/tablets). Touch controls (swipe gestures)
+  are supported alongside keyboard input (arrow keys, A/D), and the UI
+  adapts responsively to different screen sizes.
 - Module paradigm: every `js/` file is an IIFE that attaches itself to the
   global `SantaGame` namespace (`window.SantaGame`), so the game works over
   file:// and the same files can later be converted to ES modules and
