@@ -103,7 +103,7 @@
    */
   function playMusic() {
     if (!music) {
-      music = new Audio('assets/audio/bgm.mp3');
+      music = new Audio('assets/audio/bgm.ogg');
       music.loop = true;
     }
     music.volume = MUSIC_MAX_VOLUME * masterVolume;
