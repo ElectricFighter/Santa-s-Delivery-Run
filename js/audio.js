@@ -1,15 +1,19 @@
 /**
- * audio.js — Web Audio API sound effects for Santa's Delivery Run.
+ * audio.js — Web Audio API sound effects and looping background music for
+ * Santa's Delivery Run.
  *
- * All effects are synthesised with the Web Audio API, so no audio files are
- * needed. The context is created lazily on the first user gesture (the start
- * button click) to satisfy browser autoplay policies. Exposes
- * `SantaGame.audio` with playSleighBells(), playPop(base) and playOuch().
+ * Sound effects are synthesised with the Web Audio API, so no audio files are
+ * needed. Background music is a looping HTML5 Audio element loaded from
+ * `assets/audio/`, played at 30% volume. The audio context is created lazily
+ * on the first user gesture (the start button click) to satisfy browser
+ * autoplay policies. Exposes `SantaGame.audio` with playSleighBells(),
+ * playPop(base), playOuch(), playMusic() and stopMusic().
  */
 (function (global) {
   'use strict';
   const SG = global.SantaGame;
   let audioCtx = null;
+  let music = null;
 
   /**
    * Returns the shared AudioContext, creating it on first use and resuming it
@@ -73,5 +77,30 @@
     playTone(340, 0.22, { type: 'sawtooth', vol: 0.12, slideTo: 170, delay: 0.14 });
   }
 
-  SG.audio = { playTone, playSleighBells, playPop, playOuch };
+  /**
+   * Stops the background music and rewinds it, so the next playMusic() call
+   * starts the track from the beginning on a new run.
+   */
+  function stopMusic() {
+    if (music && !music.paused) {
+      music.pause();
+      music.currentTime = 0;
+    }
+  }
+
+  /**
+   * Starts the looping background music at 30% volume. The element is created
+   * on first call and reused on restarts; if it is already playing, this is a
+   * no-op so the music never restarts mid-run.
+   */
+  function playMusic() {
+    if (!music) {
+      music = new Audio('assets/audio/bgm.mp3');
+      music.loop = true;
+      music.volume = 0.3;
+    }
+    if (music.paused) music.play().catch(() => {});
+  }
+
+  SG.audio = { playTone, playSleighBells, playPop, playOuch, playMusic, stopMusic };
 })(window);

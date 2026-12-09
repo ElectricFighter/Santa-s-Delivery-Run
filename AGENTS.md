@@ -24,7 +24,8 @@ Guidance for AI assistants working in this repository.
   (lanes, world bounds, building dimensions, `SPAWN_RATIOS`), the shared
   `skyscraperWidth()` helper and the shared `state` object.
 - `js/audio.js` — Web Audio API sound effects (sleigh bells, pops, ouch),
-  synthesised with no audio files.
+  synthesised with no audio files, plus the looping background music track
+  loaded from `assets/audio/`.
 - `js/models.js` — all Three.js model builders (lanes, Santa, reindeer,
   drone, pigeon, Grinch-elf, tower, chimney house, city buildings).
 - `js/game.js` — gameplay rules: obstacle spawning, lane control, collisions,

@@ -182,7 +182,8 @@
   /**
    * (Re)starts the game: clears obstacles and falling presents, resets lane,
    * speed, score, lives and invincibility, recenters Santa, jingles the sleigh
-   * bells, resets the HUD and hides the overlay before enabling gameplay.
+   * bells, starts the looping background music, resets the HUD and hides the
+   * overlay before enabling gameplay.
    */
   function startGame() {
     for (const o of S.obstacles) S.scene.remove(o.group);
@@ -202,6 +203,7 @@
     S.santaGroup.visible = true;
 
     audio.playSleighBells();
+    audio.playMusic();
     updateLives();
     document.getElementById('score').textContent = '0';
     document.getElementById('overlay').style.display = 'none';
@@ -210,12 +212,14 @@
   }
 
   /**
-   * Ends the current run: shows the final score on the overlay, switches the
-   * title/button to a "Game Over / Play Again" state and stops the game loop.
+   * Ends the current run: stops the background music, shows the final score on
+   * the overlay, switches the title/button to a "Game Over / Play Again" state
+   * and stops the game loop.
    */
   function endGame() {
     S.gameOver = true;
     S.gameRunning = false;
+    audio.stopMusic();
     document.getElementById('finalScoreWrap').style.display = 'block';
     const fs = document.getElementById('finalScore');
     fs.style.display = 'block';
