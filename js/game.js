@@ -12,7 +12,7 @@
   'use strict';
   const SG = global.SantaGame;
   const S = SG.state;
-  const { LANES, PLAY_Y, SPAWN_RATIOS } = SG;
+  const { LANES, PLAY_Y, SPAWN_RATIOS, BASE_SPEED } = SG;
   const audio = SG.audio;
   const models = SG.models;
 
@@ -109,7 +109,7 @@
   /**
    * Applies damage from a collision: plays Santa's "ouch", skips if currently
    * invincible, decrements lives, grants 1.5s of invincibility, reduces speed
-   * (floor of 12) and ends the game when lives reach zero.
+   * (floor of BASE_SPEED) and ends the game when lives reach zero.
    */
   function hitObstacle() {
     if (S.invincibleTime > 0) return;
@@ -117,7 +117,7 @@
     S.lives--;
     updateLives();
     S.invincibleTime = 1.5;
-    S.speed = Math.max(12, S.speed - 4);
+    S.speed = Math.max(BASE_SPEED, S.speed - 4);
     if (S.lives <= 0) endGame();
   }
 
@@ -193,7 +193,7 @@
 
     S.laneIndex = 1;
     S.targetX = LANES[1];
-    S.speed = 18;
+    S.speed = BASE_SPEED;
     S.score = 0;
     S.scoreAcc = 0;
     S.lives = 2;

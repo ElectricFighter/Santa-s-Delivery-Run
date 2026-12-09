@@ -8,11 +8,12 @@
  * on the first user gesture (the start button click) to satisfy browser
  * autoplay policies. Exposes `SantaGame.audio` with playSleighBells(),
  * playPop(base), playOuch(), playMusic(), stopMusic(), pauseMusic(),
- * resumeMusic() and setVolume(level).
+ * resumeMusic(), setVolume(level) and updateMusicRate().
  */
 (function (global) {
   'use strict';
   const SG = global.SantaGame;
+  const S = SG.state;
   let audioCtx = null;
   let masterGain = null;
   let music = null;
@@ -21,6 +22,12 @@
   const MUSIC_MAX_VOLUME = 0.3;
   // Current master volume multiplier (0–1) set by the pause menu slider.
   let masterVolume = 1.0;
+  // Game speed at which the background music plays at its normal 1x rate:
+  // the shared baseline speed both the game and the music ramp from.
+  const MUSIC_BASE_SPEED = SG.BASE_SPEED;
+  // Music playback rate (as a multiple of the normal rate) reached when the
+  // game hits its top speed, so the ramp stays gentle and bounded.
+  const MUSIC_MAX_RATE = 1.8;
 
   /**
    * Returns the shared AudioContext and master gain node, creating them on
@@ -100,6 +107,7 @@
       music.loop = true;
     }
     music.volume = MUSIC_MAX_VOLUME * masterVolume;
+    music.playbackRate = 1;
     if (music.paused) music.play().catch(() => {});
   }
 
@@ -143,6 +151,19 @@
     if (music) music.volume = MUSIC_MAX_VOLUME * masterVolume;
   }
 
+  /**
+   * Scales the background music playback rate with the current game speed:
+   * 1x at MUSIC_BASE_SPEED, rising linearly to MUSIC_MAX_RATE at MAX_SPEED.
+   * The ramp is clamped, so the music never plays slower than normal (e.g.
+   * after a collision drops the speed) or faster than the game's top speed.
+   */
+  function updateMusicRate() {
+    if (music) {
+      const t = (S.speed - MUSIC_BASE_SPEED) / (SG.MAX_SPEED - MUSIC_BASE_SPEED);
+      music.playbackRate = 1 + Math.max(0, Math.min(1, t)) * (MUSIC_MAX_RATE - 1);
+    }
+  }
+
   SG.audio = {
     playTone,
     playSleighBells,
@@ -152,6 +173,7 @@
     stopMusic,
     pauseMusic,
     resumeMusic,
-    setVolume
+    setVolume,
+    updateMusicRate
   };
 })(window);

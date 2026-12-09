@@ -17,9 +17,12 @@
   // Background city buildings are kept outside |x| >= PATH_HALF_WIDTH so they
   // never overlap the play paths.
   SG.PATH_HALF_WIDTH = 5;
+  // Baseline run speed: the speed a run starts at and the lower bound the
+  // speed can never drop below (collisions reduce speed but never under this).
+  SG.BASE_SPEED = 18;
   // Upper bound for the ever-increasing run speed so the loop stays playable
   // and collisions can never be tunnelled through.
-  SG.MAX_SPEED = 70;
+  SG.MAX_SPEED = 80;
   // Shared ground bottom y for every building in the scene — skyscraper
   // obstacles, houses and background city buildings alike. Bodies never extend
   // below this line, so height randomization only moves the tops.
@@ -66,7 +69,7 @@
     snowGeo: null,
     laneIndex: 1,
     targetX: SG.LANES[1],
-    speed: 18,
+    speed: SG.BASE_SPEED,
     score: 0,
     scoreAcc: 0,
     lives: 2,

@@ -232,7 +232,8 @@
   /**
    * Main render loop — runs forever via requestAnimationFrame. Animates the
    * snow, idles Santa when paused, and — while running — advances speed/score
-   * (speed is capped at MAX_SPEED), moves the sleigh and reindeer, spawns waves
+   * (speed is capped at MAX_SPEED) with the music playback rate tracking it,
+   * moves the sleigh and reindeer, spawns waves
    * at a speed-scaled interval, updates obstacles with phase-stable idle
    * animations that blend in smoothly at spawn (including per-type behaviour),
    * detects collisions and deliveries with a swept segment test
@@ -257,6 +258,7 @@
 
     if (S.gameRunning) {
       S.speed = Math.min(MAX_SPEED, S.speed + dt * 0.25);
+      audio.updateMusicRate();
       S.totalDistance += S.speed * dt;
 
       S.scoreAcc += S.speed * dt * 2;
