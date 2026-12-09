@@ -66,6 +66,11 @@ const PATH_HALF_WIDTH = 5;
 // Upper bound for the ever-increasing run speed so the loop stays playable
 // and collisions can never be tunnelled through.
 const MAX_SPEED = 70;
+// Shared ground bottom y for every building in the scene — skyscraper
+// obstacles, houses and background city buildings alike. Bodies never extend
+// below this line, so height randomization only moves the tops. Lowered from
+// the previous -10 so structures read as deeper against the night sky.
+const BUILDING_BOTTOM_Y = -16;
 let laneIndex = 1;
 let targetX = LANES[1];
 let speed = 18;
@@ -830,15 +835,19 @@ function buildGrinchElf() {
 }
 
 /**
- * Builds a skyscraper obstacle centered on its lane, with a randomized height
- * and a width of up to 80% of the path width. It fades out as the player
- * approaches so it never blocks the view of the lanes. All materials that
- * should fade are collected in `b.userData.fadeMats`.
+ * Builds a skyscraper obstacle centered on its lane. Its base is fixed at
+ * BUILDING_BOTTOM_Y (the same bottom line the houses stand on), so the
+ * per-spawn height randomization only moves the top: the roof cap sits at a
+ * random height of 1.0–4.5 above the lane while the body never extends below
+ * the shared bottom. The width is 50–80% of the path width. It fades out as
+ * the player approaches so it never blocks the view of the lanes. All
+ * materials that should fade are collected in `b.userData.fadeMats`.
  */
 function buildTower() {
   const b = new THREE.Group();
-  const width = (0.6 + Math.random() * 0.2) * 2.7;   // 60–80% of path width (max 80%)
-  const height = 25 + Math.random() * 15;            // randomized height
+  const width = (0.5 + Math.random() * 0.3) * 2.7;    // 50–80% of path width
+  const topY  = 1.0 + Math.random() * 3.5;            // visible top height above the lane
+  const height = topY - BUILDING_BOTTOM_Y;            // fixed base; only the top varies
   const colors = [0x556677, 0x6d4c33, 0x7a8a99, 0x8b6f52];
 
   const fadeMats = [];
@@ -850,7 +859,7 @@ function buildTower() {
       transparent: true, opacity: 1
     })
   );
-  bld.position.y = 1.6 - height / 2;
+  bld.position.y = (topY + BUILDING_BOTTOM_Y) / 2;    // centered between the fixed base and the top
   b.add(bld);
   fadeMats.push(bld.material);
 
@@ -858,17 +867,21 @@ function buildTower() {
     new THREE.BoxGeometry(width, 0.15, width),
     new THREE.MeshPhongMaterial({ color: 0xeef4fb, transparent: true, opacity: 1 })
   );
-  cap.position.y = 1.68;
+  cap.position.y = topY + 0.08;
   b.add(cap);
   fadeMats.push(cap.material);
 
   const winMat = new THREE.MeshPhongMaterial({
     color: 0xffdd66, emissive: 0x998822, transparent: true, opacity: 1
   });
-  for (let f = 0; f < 2; f++) {
+  // Taller tops get more rows of lit windows, so the height difference is
+  // visible even at a distance. Rows are keyed to topY (the visible skyline
+  // portion) because the body depth below the base is fixed.
+  const winRows = 2 + Math.round((topY - 1.0) / 0.9);
+  for (let f = 0; f < winRows; f++) {
     for (const w of [-0.45, 0.45]) {
       const win = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.5, 0.04), winMat);
-      win.position.set(w, 0.9 - f * 1.1, width / 2 + 0.01);
+      win.position.set(w, topY - 0.78 - f * 1.1, width / 2 + 0.01);
       b.add(win);
     }
   }
@@ -879,8 +892,10 @@ function buildTower() {
 }
 
 /**
- * Builds a house with a brick chimney — the present-delivery target. The
- * chimney top carries a `glow` mesh (userData.glow) that lights up when
+ * Builds a house with a brick chimney — the present-delivery target. Its
+ * base is fixed at BUILDING_BOTTOM_Y (the shared bottom line for lane
+ * obstacles); only its footprint (w/d) varies per spawn, never its bottom.
+ * The chimney top carries a `glow` mesh (userData.glow) that lights up when
  * presents are delivered to it.
  */
 function buildHouseWithChimney() {
@@ -891,9 +906,11 @@ function buildHouseWithChimney() {
 
   const w = 3 + Math.random();
   const d = 3 + Math.random();
-  const bodyH = 5;
+  // Body top is fixed at -5 (the roof/chimney line); the bottom reaches the
+  // shared BUILDING_BOTTOM_Y, so lowering that constant deepens the body.
+  const bodyH = -5 - BUILDING_BOTTOM_Y;
   const body = new THREE.Mesh(new THREE.BoxGeometry(w, bodyH, d), wall);
-  body.position.y = -5 - bodyH / 2;
+  body.position.y = BUILDING_BOTTOM_Y + bodyH / 2;   // fixed base; body spans bottom … bottom + bodyH
   h.add(body);
 
   const roof = new THREE.Mesh(
@@ -935,6 +952,8 @@ function buildHouseWithChimney() {
 /**
  * Builds a background city building. 30% chance of a tall skyscraper with a
  * lit cap and windows, otherwise a shorter house-shaped block with a roof.
+ * Both variants stand on the shared BUILDING_BOTTOM_Y ground line; only their
+ * tops are randomised.
  */
 function buildCityBuilding() {
   const g = new THREE.Group();
@@ -947,8 +966,8 @@ function buildCityBuilding() {
   g.userData.halfD = d / 2;
 
   if (tall) {
-    const height = 15 + Math.random() * 15;
-    const topY = -FOG_Y + 2 + Math.random() * 4;
+    const topY = -FOG_Y + 2 + Math.random() * 4;      // randomized top
+    const height = topY - BUILDING_BOTTOM_Y;          // shared fixed bottom
     const bld = new THREE.Mesh(
       new THREE.BoxGeometry(w, height, d),
       new THREE.MeshPhongMaterial({ color: [0x556677, 0x4a5a6a, 0x5d6d7e][Math.floor(Math.random()*3)] })
@@ -969,11 +988,14 @@ function buildCityBuilding() {
         g.add(win);
       }
   } else {
+    // Wall top is fixed at -4 (the roof line); the bottom reaches the shared
+    // BUILDING_BOTTOM_Y like every other building.
+    const wallH = -4 - BUILDING_BOTTOM_Y;
     const wall = new THREE.Mesh(
-      new THREE.BoxGeometry(w, 8, d),
+      new THREE.BoxGeometry(w, wallH, d),
       new THREE.MeshPhongMaterial({ color: [0x8b5a3c, 0x7d6b5d, 0x6b7c8a][Math.floor(Math.random()*3)] })
     );
-    wall.position.y = -8;
+    wall.position.y = (BUILDING_BOTTOM_Y - 4) / 2;
     g.add(wall);
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2, 4),
@@ -1014,16 +1036,27 @@ function buildCity() {
 }
 
 // ============ GAME LOGIC ============
+// Obstacle spawn ratios — the share of each obstacle type when pickObstacle()
+// chooses one. These values must add up to 1; edit them here to rebalance the
+// mix (skyscrapers were raised to 30%).
+const SPAWN_RATIOS = [
+  { type: 'drone',     chance: 0.30 },
+  { type: 'pigeon',    chance: 0.30 },
+  { type: 'grinchElf', chance: 0.20 },
+  { type: 'tower',     chance: 0.30 },
+];
+
 /**
- * Randomly selects an obstacle type using weighted probabilities:
- * 30% drone, 30% pigeon, 25% grinchElf, 15% tower.
+ * Randomly selects an obstacle type according to the weighted SPAWN_RATIOS
+ * table (drone 30%, pigeon 30%, grinchElf 20%, tower 30%).
  */
 function pickObstacle() {
-  const r = Math.random();
-  if (r < 0.3) return 'drone';
-  if (r < 0.6) return 'pigeon';
-  if (r < 0.85) return 'grinchElf';
-  return 'tower';
+  let r = Math.random();
+  for (const entry of SPAWN_RATIOS) {
+    if (r < entry.chance) return entry.type;
+    r -= entry.chance;
+  }
+  return SPAWN_RATIOS[SPAWN_RATIOS.length - 1].type; // floating-point fallback
 }
 
 /**
