@@ -223,6 +223,19 @@
             }
           });
         }
+        if (o.type === 'heart') {
+          o.group.position.y = o.baseY + Math.sin(t * 3 + o.phase) * 0.2 * ramp;
+          o.group.rotation.y = Math.sin(t * 2 + o.phase) * 0.5 * ramp;
+          o.group.traverse(m => {
+            if (m.userData && m.userData.aura) {
+              // Faint pulsing aura so the collectible reads as special.
+              const p = (Math.sin(t * 5 + o.phase) + 1) / 2;
+              m.material.opacity = 0.14 + p * 0.14;
+              const s = 1 + p * 0.2;
+              m.scale.set(s, s, s);
+            }
+          });
+        }
         if (o.type === 'pigeon') {
           const bob = Math.sin(t * 9 + o.phase) * ramp;
           o.group.position.y = o.baseY + bob * 0.3;
@@ -282,6 +295,25 @@
               audio.playPop(520);
               audio.playTone(1500 + Math.random() * 300, 0.18, { type: 'triangle', vol: 0.1, delay: 0.06 });
               game.showFloatText("+500 🎁");
+              continue;
+            }
+          } else if (o.type === 'heart') {
+            // Hearts are collectibles: flying into one restores a lost life,
+            // or awards bonus points when no life is missing.
+            if (dx < 1.4) {
+              o.delivered = true;
+              S.scene.remove(o.group);
+              S.obstacles.splice(i, 1);
+              audio.playPop(600);
+              audio.playTone(1800 + Math.random() * 200, 0.22, { type: 'triangle', vol: 0.12, delay: 0.05 });
+              if (S.lives < 2) {
+                S.lives++;
+                game.updateLives();
+                game.showFloatText("+1 ❤️");
+              } else {
+                S.score += 1000;
+                game.showFloatText("+1000 ❤️");
+              }
               continue;
             }
           } else {

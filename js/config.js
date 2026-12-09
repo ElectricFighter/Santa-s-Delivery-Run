@@ -35,6 +35,11 @@
     return (0.65 + Math.random() * 0.35) * 2.7;
   };
 
+  // Heart collectible: a rare pickup that only starts appearing once the
+  // player has scored at least HEART_MIN_SCORE points.
+  SG.HEART_MIN_SCORE = 10000;
+  SG.HEART_SPAWN_CHANCE = 0.01;
+
   // Obstacle spawn ratios — the share of each obstacle type when pickObstacle()
   // chooses one. These values must add up to 1; edit them here to rebalance the
   // mix.

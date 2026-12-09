@@ -2,11 +2,12 @@
  * models.js — All 3D model builders for Santa's Snow Runner.
  *
  * Builds every visual object in the scene with Three.js primitives: the lane
- * guides, Santa's sleigh, the reindeer, the drone collectible, the pigeon and
- * Grinch-elf obstacles, the tower and chimney-house lane obstacles and the
- * background city skyline. Exposes `SantaGame.models` with buildLanes(),
- * buildSanta(), buildReindeer(), buildDrone(), buildPigeon(), buildGrinchElf(),
- * buildTower(), buildHouseWithChimney(), buildCityBuilding() and buildCity().
+ * guides, Santa's sleigh, the reindeer, the drone and heart collectibles, the
+ * pigeon and Grinch-elf obstacles, the tower and chimney-house lane obstacles
+ * and the background city skyline. Exposes `SantaGame.models` with
+ * buildLanes(), buildSanta(), buildReindeer(), buildDrone(), buildHeart(),
+ * buildPigeon(), buildGrinchElf(), buildTower(), buildHouseWithChimney(),
+ * buildCityBuilding() and buildCity().
  */
 (function (global) {
   'use strict';
@@ -279,6 +280,48 @@
 
     d.position.y = 1.4;
     return d;
+  }
+
+  /**
+   * Builds a heart collectible: a small glossy red extruded heart with a soft
+   * emissive glow, enclosed by a faint pulsing pink aura sphere (userData.aura)
+   * marking it as a collectible. Returns the group positioned at y = 1.4.
+   */
+  function buildHeart() {
+    const h = new THREE.Group();
+
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0.3);
+    shape.bezierCurveTo(0, 0.45, -0.15, 0.6, -0.3, 0.6);
+    shape.bezierCurveTo(-0.55, 0.6, -0.6, 0.4, -0.6, 0.3);
+    shape.bezierCurveTo(-0.6, 0.15, -0.45, 0.0, 0, -0.35);
+    shape.bezierCurveTo(0.45, 0.0, 0.6, 0.15, 0.6, 0.3);
+    shape.bezierCurveTo(0.6, 0.4, 0.55, 0.6, 0.3, 0.6);
+    shape.bezierCurveTo(0.15, 0.6, 0, 0.45, 0, 0.3);
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.18, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3
+    });
+    geo.center();
+    const heart = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
+      color: 0xff2255, emissive: 0x66001a, specular: 0xffaacc, shininess: 90
+    }));
+    heart.scale.setScalar(0.7);
+    heart.castShadow = true;
+    h.add(heart);
+
+    const aura = new THREE.Mesh(
+      new THREE.SphereGeometry(0.8, 16, 16),
+      new THREE.MeshPhongMaterial({
+        color: 0xff88bb, emissive: 0xcc4477,
+        transparent: true, opacity: 0.18, depthWrite: false,
+      })
+    );
+    aura.userData.aura = true;
+    h.add(aura);
+
+    h.position.y = 1.4;
+    return h;
   }
 
   /**
@@ -1030,8 +1073,8 @@
   }
 
   SG.models = {
-    buildLanes, buildSanta, buildReindeer, buildDrone, buildPigeon,
-    buildGrinchElf, buildTower, buildHouseWithChimney, buildCityBuilding,
-    buildCity
+    buildLanes, buildSanta, buildReindeer, buildDrone, buildHeart,
+    buildPigeon, buildGrinchElf, buildTower, buildHouseWithChimney,
+    buildCityBuilding, buildCity
   };
 })(window);

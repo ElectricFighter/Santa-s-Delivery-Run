@@ -17,10 +17,16 @@
   const models = SG.models;
 
   /**
-   * Randomly selects an obstacle type according to the weighted SPAWN_RATIOS
-   * table (tower 60%, pigeon 20%, grinchElf 15%, drone 5%).
+   * Randomly selects an obstacle type. With a HEART_SPAWN_CHANCE roll (only
+   * once the player has scored at least HEART_MIN_SCORE points) the heart
+   * collectible is chosen; otherwise a type is picked according to the
+   * weighted SPAWN_RATIOS table (tower 60%, pigeon 20%, grinchElf 15%,
+   * drone 5%).
    */
   function pickObstacle() {
+    if (S.score >= SG.HEART_MIN_SCORE && Math.random() < SG.HEART_SPAWN_CHANCE) {
+      return 'heart';
+    }
     let r = Math.random();
     for (const entry of SPAWN_RATIOS) {
       if (r < entry.chance) return entry.type;
@@ -61,8 +67,9 @@
   }
 
   /**
-   * Instantiates the object for the given type (drone/pigeon/grinchElf/tower/
-   * chimney), places it in the chosen lane far ahead (z = -110) and registers
+   * Instantiates the object for the given type (drone/heart/pigeon/
+   * grinchElf/tower/chimney), places it in the chosen lane far ahead
+   * (z = -110) and registers
    * it in the `obstacles` array for collision tracking. Each obstacle gets a
    * random stable phase offset (`phase`) so its looping animations never snap
    * when other obstacles are added to or removed from the array; the animate
@@ -73,6 +80,7 @@
     let group;
     switch(type) {
       case 'drone':      group = models.buildDrone(); break;
+      case 'heart':      group = models.buildHeart(); break;
       case 'pigeon':     group = models.buildPigeon(); break;
       case 'grinchElf':  group = models.buildGrinchElf(); break;
       case 'tower':      group = models.buildTower(); break;
