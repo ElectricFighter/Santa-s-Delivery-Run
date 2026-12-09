@@ -68,8 +68,7 @@ const PATH_HALF_WIDTH = 5;
 const MAX_SPEED = 70;
 // Shared ground bottom y for every building in the scene — skyscraper
 // obstacles, houses and background city buildings alike. Bodies never extend
-// below this line, so height randomization only moves the tops. Lowered from
-// the previous -10 so structures read as deeper against the night sky.
+// below this line, so height randomization only moves the tops.
 const BUILDING_BOTTOM_Y = -10;
 let laneIndex = 1;
 let targetX = LANES[1];
@@ -1038,7 +1037,7 @@ function buildCity() {
 // ============ GAME LOGIC ============
 // Obstacle spawn ratios — the share of each obstacle type when pickObstacle()
 // chooses one. These values must add up to 1; edit them here to rebalance the
-// mix (skyscrapers were raised to 30%).
+// mix.
 const SPAWN_RATIOS = [
   { type: 'drone',     chance: 0.30 },
   { type: 'pigeon',    chance: 0.30 },
@@ -1097,7 +1096,7 @@ function spawnWave() {
  * random stable phase offset (`phase`) so its looping animations never snap
  * when other obstacles are added to or removed from the array; the animate
  * loop additionally blends those animations in over the first 25 units of
- * travel so they start smoothly instead of popping on.
+ * travel so they start smoothly.
  */
 function spawnObject(type, lane) {
   let group;
@@ -1315,9 +1314,9 @@ function animate() {
       o.group.position.z += speed * dt;
 
       // Blend factor for the idle animations: 0 at the spawn plane (z = -110),
-      // reaching 1 after 25 units of travel, so animations ramp in smoothly
-      // instead of popping on. `o.phase` is stable per obstacle, so the loops
-      // never snap when obstacles are added/removed from the array.
+      // reaching 1 after 25 units of travel, so animations ramp in smoothly.
+      // `o.phase` is stable per obstacle, so the loops never snap when
+      // obstacles are added/removed from the array.
       const ramp = Math.min(1, (o.group.position.z + 110) / 25);
       if (o.type === 'drone') {
         o.group.rotation.y += dt * 0.5;
@@ -1325,7 +1324,7 @@ function animate() {
         o.group.traverse(m => {
           if (m.userData && m.userData.rotor) m.rotation.y += dt * 30;
           if (m.userData && m.userData.blink) {
-            // Smooth pulse instead of a hard on/off square wave.
+            // Smooth sine pulse for the beacon.
             const pulse = (Math.sin(t * 12) + 1) / 2;
             m.material.emissive.setRGB(0.2 + pulse * 0.8, pulse * 0.02, pulse * 0.02);
           }
