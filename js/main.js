@@ -20,6 +20,12 @@
     let touchStartX = 0;
     let touchStartY = 0;
 
+    // Cached DOM references (the scripts load after the markup).
+    const scoreEl = document.getElementById('score');
+    const overlayEl = document.getElementById('overlay');
+    const pauseOverlayEl = document.getElementById('pauseOverlay');
+    let lastScore = -1;
+
   /**
    * One-time setup: creates the Three.js scene, camera and renderer, adds
    * lighting, ground, fog layers, moon, stars, the lanes, Santa's sleigh and
@@ -142,6 +148,11 @@
     const snowGeo = new THREE.BufferGeometry();
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
     S.snowGeo = snowGeo;
+    // Per-flake fall speeds, precomputed once so the animation loop skips the
+    // modulo/multiply for every particle on every frame.
+    const snowSpeeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) snowSpeeds[i] = 3 + (i % 7) * 0.4;
+    S.snowSpeeds = snowSpeeds;
     S.scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({
       color: 0xffffff, size: 0.25, transparent: true, opacity: 0.8
     })));
@@ -219,7 +230,7 @@
   function onPauseToggle(e) {
     if (e.key !== 'Escape') return;
     if (!S.gameRunning && !S.gameOver) return;
-    if (document.getElementById('overlay').style.display !== 'none') return;
+    if (overlayEl.style.display !== 'none') return;
     togglePause();
   }
 
@@ -229,16 +240,14 @@
    */
   function togglePause() {
     isPaused = !isPaused;
-    const pauseOverlay = document.getElementById('pauseOverlay');
-    
     if (isPaused) {
       S.gameRunning = false;
       audio.pauseMusic();
-      pauseOverlay.style.display = 'flex';
+      pauseOverlayEl.style.display = 'flex';
     } else {
       S.gameRunning = true;
       audio.resumeMusic();
-      pauseOverlay.style.display = 'none';
+      pauseOverlayEl.style.display = 'none';
     }
   }
 
@@ -269,8 +278,9 @@
     const t = S.clock.elapsedTime;
 
     const pos = S.snowGeo.attributes.position.array;
-    for (let i = 0; i < pos.length; i += 3) {
-      pos[i+1] -= dt * (3 + (i % 7) * 0.4);
+    const snowSpeeds = S.snowSpeeds;
+    for (let i = 0, k = 0; i < pos.length; i += 3, k++) {
+      pos[i+1] -= dt * snowSpeeds[k];
       if (pos[i+1] < -5) pos[i+1] = 50;
     }
     S.snowGeo.attributes.position.needsUpdate = true;
@@ -289,7 +299,10 @@
         S.score += 1;
         S.scoreAcc -= 1;
       }
-      document.getElementById('score').textContent = S.score;
+      if (S.score !== lastScore) {
+        lastScore = S.score;
+        scoreEl.textContent = S.score;
+      }
 
       S.santaGroup.position.x += (S.targetX - S.santaGroup.position.x) * Math.min(1, dt * 12);
       const tilt = (S.targetX - S.santaGroup.position.x) * 0.12;
@@ -328,48 +341,37 @@
         // `o.phase` is stable per obstacle, so the loops never snap when
         // obstacles are added/removed from the array.
         const ramp = Math.min(1, (o.group.position.z + 110) / 25);
+        const ud = o.group.userData;
         if (o.type === 'drone') {
           o.group.rotation.y += dt * 0.5;
           o.group.position.y = o.baseY + Math.sin(t * 5 + o.phase) * 0.15 * ramp;
-          o.group.traverse(m => {
-            if (m.userData && m.userData.rotor) m.rotation.y += dt * 30;
-            if (m.userData && m.userData.blink) {
-              // Smooth sine pulse for the beacon.
-              const pulse = (Math.sin(t * 12) + 1) / 2;
-              m.material.emissive.setRGB(pulse * 0.02, 0.2 + pulse * 0.8, pulse * 0.02);
-            }
-            if (m.userData && m.userData.aura) {
-              // Faint pulsing aura so the collectible reads as special.
-              const p = (Math.sin(t * 4 + o.phase) + 1) / 2;
-              m.material.opacity = 0.12 + p * 0.12;
-              const s = 1 + p * 0.15;
-              m.scale.set(s, s, s);
-            }
-          });
+          for (const rotor of ud.rotors) rotor.rotation.y += dt * 30;
+          // Smooth sine pulse for the beacon (shared material — every drone
+          // computes the same value since the pulse has no per-obstacle phase).
+          const pulse = (Math.sin(t * 12) + 1) / 2;
+          ud.blinkLight.material.emissive.setRGB(pulse * 0.02, 0.2 + pulse * 0.8, pulse * 0.02);
+          // Faint pulsing aura so the collectible reads as special.
+          const p = (Math.sin(t * 4 + o.phase) + 1) / 2;
+          ud.auraMesh.material.opacity = 0.12 + p * 0.12;
+          const s = 1 + p * 0.15;
+          ud.auraMesh.scale.set(s, s, s);
         }
         if (o.type === 'heart') {
           o.group.position.y = o.baseY + Math.sin(t * 3 + o.phase) * 0.2 * ramp;
           o.group.rotation.y = Math.sin(t * 2 + o.phase) * 0.5 * ramp;
-          o.group.traverse(m => {
-            if (m.userData && m.userData.aura) {
-              // Faint pulsing aura so the collectible reads as special.
-              const p = (Math.sin(t * 5 + o.phase) + 1) / 2;
-              m.material.opacity = 0.14 + p * 0.14;
-              const s = 1 + p * 0.2;
-              m.scale.set(s, s, s);
-            }
-          });
+          // Faint pulsing aura so the collectible reads as special.
+          const p = (Math.sin(t * 5 + o.phase) + 1) / 2;
+          ud.auraMesh.material.opacity = 0.14 + p * 0.14;
+          const s = 1 + p * 0.2;
+          ud.auraMesh.scale.set(s, s, s);
         }
         if (o.type === 'pigeon') {
           const bob = Math.sin(t * 9 + o.phase) * ramp;
           o.group.position.y = o.baseY + bob * 0.3;
           o.group.position.x = SG.LANES[o.lane] + Math.sin(t * 4 + o.phase) * 0.4 * ramp;
           o.group.rotation.z = bob * 0.2;
-          o.group.traverse(m => {
-            if (m.userData && m.userData.wingSide) {
-              m.rotation.z = m.userData.wingSide * (0.6 + Math.sin(t * 18 + o.phase) * 0.5) * ramp;
-            }
-          });
+          const wingZ = (0.6 + Math.sin(t * 18 + o.phase) * 0.5) * ramp;
+          for (const w of ud.wings) w.rotation.z = w.userData.wingSide * wingZ;
         }
         if (o.type === 'grinchElf') {
           const bob = Math.sin(t * 6 + o.phase) * ramp;
@@ -377,11 +379,8 @@
           o.group.position.x = SG.LANES[o.lane] + Math.sin(t * 3.5 + o.phase * 2.3) * 0.5 * ramp;
           o.group.rotation.z = bob * 0.25;
           o.group.rotation.y = Math.sin(t * 2 + o.phase) * 0.3 * ramp;
-          o.group.traverse(m => {
-            if (m.userData && m.userData.wingSide) {
-              m.rotation.y = m.userData.wingSide * Math.sin(t * 15 + o.phase) * 0.7 * ramp;
-            }
-          });
+          const wingY = Math.sin(t * 15 + o.phase) * 0.7 * ramp;
+          for (const w of ud.wings) w.rotation.y = w.userData.wingSide * wingY;
         }
         if (o.type === 'tower') {
           // Fade out smoothly and early as the tower approaches the player's z

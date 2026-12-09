@@ -16,6 +16,20 @@
   const audio = SG.audio;
   const models = SG.models;
 
+  // Cached DOM references (the scripts load after the markup) and the shared
+  // geometry/materials for the three presents spawned per delivery.
+  const livesEl = document.getElementById('lives');
+  const scoreEl = document.getElementById('score');
+  const overlayEl = document.getElementById('overlay');
+  const overlayTitleEl = document.querySelector('#overlay h1');
+  const finalScoreWrapEl = document.getElementById('finalScoreWrap');
+  const finalScoreEl = document.getElementById('finalScore');
+  const startBtnEl = document.getElementById('startBtn');
+
+  const _presentGeo = new THREE.BoxGeometry(0.35, 0.35, 0.35);
+  const _presentMats = [0xffd700, 0x2196f3, 0xff5722]
+    .map(c => new THREE.MeshPhongMaterial({ color: c }));
+
   /**
    * Randomly selects an obstacle type. With a HEART_SPAWN_CHANCE roll (only
    * once the player has scored at least HEART_MIN_SCORE points) the heart
@@ -126,7 +140,7 @@
    * empty hearts (🖤) for those lost.
    */
   function updateLives() {
-    document.getElementById('lives').textContent = '❤️'.repeat(Math.max(0, S.lives)) + '🖤'.repeat(2 - Math.max(0, S.lives));
+    livesEl.textContent = '❤️'.repeat(Math.max(0, S.lives)) + '🖤'.repeat(2 - Math.max(0, S.lives));
   }
 
   /**
@@ -145,10 +159,7 @@
       }
     });
     for (let i = 0; i < 3; i++) {
-      const present = new THREE.Mesh(
-        new THREE.BoxGeometry(0.35, 0.35, 0.35),
-        new THREE.MeshPhongMaterial({ color: [0xffd700, 0x2196f3, 0xff5722][i] })
-      );
+      const present = new THREE.Mesh(_presentGeo, _presentMats[i]);
       present.position.copy(obj.group.position);
       present.position.y += 2.5;
       present.position.x += (Math.random() - 0.5) * 0.4;
@@ -205,8 +216,8 @@
     audio.playSleighBells();
     audio.playMusic();
     updateLives();
-    document.getElementById('score').textContent = '0';
-    document.getElementById('overlay').style.display = 'none';
+    scoreEl.textContent = '0';
+    overlayEl.style.display = 'none';
     S.gameOver = false;
     S.gameRunning = true;
   }
@@ -220,13 +231,12 @@
     S.gameOver = true;
     S.gameRunning = false;
     audio.stopMusic();
-    document.getElementById('finalScoreWrap').style.display = 'block';
-    const fs = document.getElementById('finalScore');
-    fs.style.display = 'block';
-    fs.textContent = S.score;
-    document.getElementById('overlay').style.display = 'flex';
-    document.querySelector('#overlay h1').textContent = '💥 Game Over!';
-    document.getElementById('startBtn').textContent = '↺ Play Again';
+    finalScoreWrapEl.style.display = 'block';
+    finalScoreEl.style.display = 'block';
+    finalScoreEl.textContent = S.score;
+    overlayEl.style.display = 'flex';
+    overlayTitleEl.textContent = '💥 Game Over!';
+    startBtnEl.textContent = '↺ Play Again';
   }
 
   SG.game = {
