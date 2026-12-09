@@ -16,6 +16,7 @@
   const models = SG.models;
   const game = SG.game;
   const audio = SG.audio;
+  let isPaused = false;
 
   /**
    * One-time setup: creates the Three.js scene, camera and renderer, adds
@@ -127,7 +128,51 @@
       S.renderer.setSize(innerWidth, innerHeight);
     });
     document.addEventListener('keydown', game.onKey);
+    document.addEventListener('keydown', onPauseToggle);
     document.getElementById('startBtn').addEventListener('click', game.startGame);
+    document.getElementById('burgerBtn').addEventListener('click', togglePause);
+    document.getElementById('resumeBtn').addEventListener('click', togglePause);
+    document.getElementById('volumeSlider').addEventListener('input', onVolumeChange);
+  }
+
+  /**
+   * Handles Escape key press to toggle the pause menu. Only active while the
+   * game is running (not on the start/end overlay).
+   */
+  function onPauseToggle(e) {
+    if (e.key !== 'Escape') return;
+    if (!S.gameRunning && !S.gameOver) return;
+    if (document.getElementById('overlay').style.display !== 'none') return;
+    togglePause();
+  }
+
+  /**
+   * Toggles the pause state: pauses the game and music, shows the pause menu,
+   * or resumes the game and music and hides the menu.
+   */
+  function togglePause() {
+    isPaused = !isPaused;
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    
+    if (isPaused) {
+      S.gameRunning = false;
+      audio.pauseMusic();
+      pauseOverlay.style.display = 'flex';
+    } else {
+      S.gameRunning = true;
+      audio.resumeMusic();
+      pauseOverlay.style.display = 'none';
+    }
+  }
+
+  /**
+   * Handles volume slider changes: maps the slider value (0–100) to a master
+   * volume multiplier (0.0–1.0) and applies it globally to all audio.
+   */
+  function onVolumeChange(e) {
+    const sliderValue = parseInt(e.target.value, 10);
+    const volumeLevel = sliderValue / 100;
+    audio.setVolume(volumeLevel);
   }
 
   /**

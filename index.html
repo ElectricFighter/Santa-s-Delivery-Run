@@ -31,9 +31,35 @@
   }
   #startBtn:hover { transform: scale(1.07); background: linear-gradient(#f44336, #c62828); }
   .hint { font-size: 16px; color: #9fb3d9; }
+  #burgerBtn {
+    position: absolute; top: 15px; left: 15px; color: white;
+    font-size: 28px; cursor: pointer; z-index: 15; user-select: none;
+    background: none; border: none; padding: 5px;
+  }
+  #burgerBtn:hover { opacity: 0.8; }
+  #pauseOverlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(8, 15, 40, 0.9); display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    z-index: 25; color: white; text-align: center;
+  }
+  #pauseOverlay h2 { font-size: 36px; margin: 0 0 30px; color: #ffd700; }
+  #resumeBtn {
+    padding: 14px 40px; font-size: 22px; cursor: pointer;
+    background: linear-gradient(#4caf50, #2e7d32); color: white;
+    border: 2px solid #ffd700; border-radius: 10px; font-weight: bold;
+    margin-bottom: 25px;
+  }
+  #resumeBtn:hover { transform: scale(1.05); background: linear-gradient(#66bb6a, #388e3c); }
+  .volume-control {
+    display: flex; align-items: center; gap: 15px; margin-top: 15px;
+  }
+  .volume-control label { font-size: 18px; }
+  #volumeSlider { width: 200px; cursor: pointer; }
 </style>
 </head>
 <body>
+<button id="burgerBtn" title="Menu">☰</button>
 <div id="hud">Score: <span id="score">0</span></div>
 <div id="lives">❤️❤️</div>
 <div id="overlay">
@@ -44,6 +70,14 @@
   <p>Fly over houses and drop presents down their chimneys 🎁</p>
   <p class="hint">← → arrow keys or A / D to switch lanes</p>
   <button id="startBtn">▶ Start</button>
+</div>
+<div id="pauseOverlay" style="display:none">
+  <h2>⏸ Paused</h2>
+  <button id="resumeBtn">▶ Resume</button>
+  <div class="volume-control">
+    <label for="volumeSlider">🔊 Volume:</label>
+    <input type="range" id="volumeSlider" min="0" max="100" value="100">
+  </div>
 </div>
 
 <!-- Game modules. Plain (non-module) scripts loaded in dependency order so the

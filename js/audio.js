@@ -7,20 +7,32 @@
  * `assets/audio/`, played at 30% volume. The audio context is created lazily
  * on the first user gesture (the start button click) to satisfy browser
  * autoplay policies. Exposes `SantaGame.audio` with playSleighBells(),
- * playPop(base), playOuch(), playMusic() and stopMusic().
+ * playPop(base), playOuch(), playMusic(), stopMusic(), pauseMusic(),
+ * resumeMusic() and setVolume(level).
  */
 (function (global) {
   'use strict';
   const SG = global.SantaGame;
   let audioCtx = null;
+  let masterGain = null;
   let music = null;
+  // Developer-chosen maximum volume for the music track (30%). The pause menu
+  // slider scales this value, so the music never exceeds this ceiling.
+  const MUSIC_MAX_VOLUME = 0.3;
+  // Current master volume multiplier (0–1) set by the pause menu slider.
+  let masterVolume = 1.0;
 
   /**
-   * Returns the shared AudioContext, creating it on first use and resuming it
-   * if the browser has suspended it.
+   * Returns the shared AudioContext and master gain node, creating them on
+   * first use and resuming the context if the browser has suspended it.
    */
   function getAudioCtx() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = masterVolume;
+      masterGain.connect(audioCtx.destination);
+    }
     if (audioCtx.state === 'suspended') audioCtx.resume();
     return audioCtx;
   }
@@ -41,7 +53,7 @@
     if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
     gain.gain.setValueAtTime(vol, t0);
     gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(masterGain);
     osc.start(t0);
     osc.stop(t0 + dur + 0.05);
   }
@@ -78,6 +90,20 @@
   }
 
   /**
+   * Starts the looping background music at the developer-chosen maximum volume.
+   * The element is created on first call and reused on restarts; if it is
+   * already playing, this is a no-op so the music never restarts mid-run.
+   */
+  function playMusic() {
+    if (!music) {
+      music = new Audio('assets/audio/bgm.mp3');
+      music.loop = true;
+    }
+    music.volume = MUSIC_MAX_VOLUME * masterVolume;
+    if (music.paused) music.play().catch(() => {});
+  }
+
+  /**
    * Stops the background music and rewinds it, so the next playMusic() call
    * starts the track from the beginning on a new run.
    */
@@ -89,18 +115,43 @@
   }
 
   /**
-   * Starts the looping background music at 30% volume. The element is created
-   * on first call and reused on restarts; if it is already playing, this is a
-   * no-op so the music never restarts mid-run.
+   * Pauses the background music without rewinding, so the same point in the
+   * track resumes when the game unpauses.
    */
-  function playMusic() {
-    if (!music) {
-      music = new Audio('assets/audio/bgm.mp3');
-      music.loop = true;
-      music.volume = 0.3;
-    }
-    if (music.paused) music.play().catch(() => {});
+  function pauseMusic() {
+    if (music && !music.paused) music.pause();
   }
 
-  SG.audio = { playTone, playSleighBells, playPop, playOuch, playMusic, stopMusic };
+  /**
+   * Resumes the background music from where it was paused, if any track is
+   * loaded and not already playing.
+   */
+  function resumeMusic() {
+    if (music && music.paused && music.currentTime > 0) {
+      music.play().catch(() => {});
+    }
+  }
+
+  /**
+   * Sets the global master volume multiplier (0–1). Applies immediately to
+   * the Web Audio gain node for sound effects and to the HTML5 Audio element
+   * for the music track (which is capped at MUSIC_MAX_VOLUME * level).
+   */
+  function setVolume(level) {
+    masterVolume = Math.max(0, Math.min(1, level));
+    if (masterGain) masterGain.gain.value = masterVolume;
+    if (music) music.volume = MUSIC_MAX_VOLUME * masterVolume;
+  }
+
+  SG.audio = {
+    playTone,
+    playSleighBells,
+    playPop,
+    playOuch,
+    playMusic,
+    stopMusic,
+    pauseMusic,
+    resumeMusic,
+    setVolume
+  };
 })(window);
