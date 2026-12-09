@@ -1184,12 +1184,13 @@ function onKey(e) {
 }
 
 /**
- * Applies damage from a collision: skips if currently invincible, decrements
- * lives, grants 1.5s of invincibility, reduces speed (floor of 12) and ends
- * the game when lives reach zero.
+ * Applies damage from a collision: plays Santa's "ouch", skips if currently
+ * invincible, decrements lives, grants 1.5s of invincibility, reduces speed
+ * (floor of 12) and ends the game when lives reach zero.
  */
 function hitObstacle() {
   if (invincibleTime > 0) return;
+  playOuch();
   lives--;
   updateLives();
   invincibleTime = 1.5;
@@ -1207,12 +1208,13 @@ function updateLives() {
 
 /**
  * Handles a successful delivery: marks the object delivered, adds 100 points,
- * lights the chimney glow, spawns three falling presents that drop down the
- * chimney and shows the floating "+100 🎁" text.
+ * plays the gift-drop pop, lights the chimney glow, spawns three falling
+ * presents that drop down the chimney and shows the floating "+100 🎁" text.
  */
 function deliverPresents(obj) {
   obj.delivered = true;
   score += 100;
+  playPop(280);
   obj.group.traverse(m => {
     if (m.userData && m.userData.glow) {
       m.material.emissive.setHex(0xff6600);
@@ -1254,10 +1256,78 @@ function showFloatText(text) {
   setTimeout(() => el.remove(), 1100);
 }
 
+// ============ SOUND EFFECTS ============
+// All effects are synthesised with the Web Audio API, so no audio files are
+// needed. The context is created lazily on the first user gesture (the start
+// button click) to satisfy browser autoplay policies.
+let audioCtx = null;
+
+/**
+ * Returns the shared AudioContext, creating it on first use and resuming it
+ * if the browser has suspended it.
+ */
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+/**
+ * Plays one enveloped tone: an oscillator at `freq` Hz — optionally sliding
+ * to `slideTo` over its duration — through a gain node that ramps from `vol`
+ * down to silence across `dur` seconds. `delay` offsets it from now.
+ */
+function playTone(freq, dur, opts = {}) {
+  const { type = 'sine', vol = 0.2, slideTo = null, delay = 0 } = opts;
+  const ctx = getAudioCtx();
+  const t0 = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  gain.gain.setValueAtTime(vol, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.05);
+}
+
+/**
+ * Plays Santa's sleigh bells: a scatter of short, slightly detuned high
+ * triangle pings with randomised timings, mimicking jingling sleigh bells.
+ */
+function playSleighBells() {
+  for (let i = 0; i < 9; i++) {
+    playTone(1700 + Math.random() * 1500, 0.1 + Math.random() * 0.12, {
+      type: 'triangle', vol: 0.07, delay: Math.random() * 0.55
+    });
+  }
+}
+
+/**
+ * Plays a "pop": a fast upward pitch slide with a quick decay. `base` sets
+ * the pitch region so gift drops and drone pickups sound related but
+ * distinct; every call also gets a small random pitch variation.
+ */
+function playPop(base) {
+  const f = base + Math.random() * 80;
+  playTone(f, 0.13, { type: 'sine', vol: 0.28, slideTo: f * 2.4 });
+}
+
+/**
+ * Plays Santa's "ouch" after a collision: a short two-note descending cry
+ * with a rough sawtooth timbre.
+ */
+function playOuch() {
+  playTone(500, 0.15, { type: 'sawtooth', vol: 0.12, slideTo: 340 });
+  playTone(340, 0.22, { type: 'sawtooth', vol: 0.12, slideTo: 170, delay: 0.14 });
+}
+
 /**
  * (Re)starts the game: clears obstacles and falling presents, resets lane,
- * speed, score, lives and invincibility, recenters Santa, resets the HUD and
- * hides the overlay before enabling gameplay.
+ * speed, score, lives and invincibility, recenters Santa, jingles the sleigh
+ * bells, resets the HUD and hides the overlay before enabling gameplay.
  */
 function startGame() {
   for (const o of obstacles) scene.remove(o.group);
@@ -1276,6 +1346,7 @@ function startGame() {
   santaGroup.position.x = LANES[1];
   santaGroup.visible = true;
 
+  playSleighBells();
   updateLives();
   document.getElementById('score').textContent = '0';
   document.getElementById('overlay').style.display = 'none';
@@ -1448,6 +1519,9 @@ function animate() {
             score += 500;
             scene.remove(o.group);
             obstacles.splice(i, 1);
+            // Higher-pitched pop plus a sparkle ping to mark the pickup.
+            playPop(520);
+            playTone(1500 + Math.random() * 300, 0.18, { type: 'triangle', vol: 0.1, delay: 0.06 });
             showFloatText("+500 🎁");
             continue;
           }
