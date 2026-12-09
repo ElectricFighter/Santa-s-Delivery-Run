@@ -81,12 +81,24 @@
     fogLayer2.renderOrder = 6;
     S.scene.add(fogLayer2);
 
+    // fog: false because the moon sits at the fog's far distance (z = -120),
+    // where scene fog would otherwise wash it out almost completely.
     const moon = new THREE.Mesh(
       new THREE.SphereGeometry(6, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0xfff8d0 })
+      new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })
     );
     moon.position.set(-40, 35, -120);
     S.scene.add(moon);
+
+    const moonGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(9, 16, 16),
+      new THREE.MeshBasicMaterial({
+        color: 0xfff8d0, transparent: true, opacity: 0.25,
+        blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+      })
+    );
+    moonGlow.position.copy(moon.position);
+    S.scene.add(moonGlow);
 
     const starGeo = new THREE.BufferGeometry();
     const starPos = [];
