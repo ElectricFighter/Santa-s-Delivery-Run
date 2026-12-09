@@ -102,8 +102,19 @@
 
     const starGeo = new THREE.BufferGeometry();
     const starPos = [];
-    for (let i = 0; i < 300; i++) {
-      starPos.push((Math.random()-0.5)*250, 20 + Math.random()*60, -50 - Math.random()*150);
+    const moonRay = new THREE.Vector3()
+      .subVectors(moon.position, S.camera.position).normalize();
+    let starCount = 0;
+    while (starCount < 300) {
+      const p = new THREE.Vector3(
+        (Math.random()-0.5)*250, 20 + Math.random()*60, -50 - Math.random()*150
+      );
+      const away = new THREE.Vector3().subVectors(p, S.camera.position);
+      const along = away.dot(moonRay);
+      const perp = away.clone().addScaledVector(moonRay, -along).length();
+      if (along < 0 || perp < 12) continue;
+      starPos.push(p.x, p.y, p.z);
+      starCount++;
     }
     starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
     S.scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.5 })));
@@ -125,7 +136,7 @@
     const snowPositions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       snowPositions[i*3]   = (Math.random()-0.5) * 120;
-      snowPositions[i*3+1] = Math.random() * 40 - 5;
+      snowPositions[i*3+1] = Math.random() * 55 - 5;
       snowPositions[i*3+2] = -Math.random() * 140 + 10;
     }
     const snowGeo = new THREE.BufferGeometry();
@@ -260,7 +271,7 @@
     const pos = S.snowGeo.attributes.position.array;
     for (let i = 0; i < pos.length; i += 3) {
       pos[i+1] -= dt * (3 + (i % 7) * 0.4);
-      if (pos[i+1] < -5) pos[i+1] = 35;
+      if (pos[i+1] < -5) pos[i+1] = 50;
     }
     S.snowGeo.attributes.position.needsUpdate = true;
 
