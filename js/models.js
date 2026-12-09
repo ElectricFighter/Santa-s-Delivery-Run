@@ -1,0 +1,902 @@
+/**
+ * models.js — All 3D model builders for Santa's Snow Runner.
+ *
+ * Builds every visual object in the scene with Three.js primitives: the lane
+ * guides, Santa's sleigh, the reindeer, the drone collectible, the pigeon and
+ * Grinch-elf obstacles, the tower and chimney-house lane obstacles and the
+ * background city skyline. Exposes `SantaGame.models` with buildLanes(),
+ * buildSanta(), buildReindeer(), buildDrone(), buildPigeon(), buildGrinchElf(),
+ * buildTower(), buildHouseWithChimney(), buildCityBuilding() and buildCity().
+ */
+(function (global) {
+  'use strict';
+  const SG = global.SantaGame;
+  const S = SG.state;
+  const { LANES, PLAY_Y, PATH_HALF_WIDTH, BUILDING_BOTTOM_Y,
+          SKYSCRAPER_TOP_MIN, SKYSCRAPER_TOP_MAX, skyscraperWidth } = SG;
+
+  /**
+   * Builds the three lane guide planes plus the faint glowing dots that flow
+   * backwards to convey speed. Each dot is stored in `state.laneDashes` so the
+   * animate loop can recycle them as the player moves forward.
+   */
+  function buildLanes() {
+    for (const x of LANES) {
+      const line = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.7, 260),   // full path width
+        new THREE.MeshBasicMaterial({
+          color: 0x99ddff, transparent: true, opacity: 0.16,
+          depthWrite: false, side: THREE.DoubleSide
+        })
+      );
+      line.rotation.x = -Math.PI/2;
+      line.position.set(x, PLAY_Y - 0.35, -115);
+      line.renderOrder = 4;
+      S.scene.add(line);
+
+      // Faint glowing dots flowing backwards to convey speed
+      for (let i = 0; i < 20; i++) {
+        const dot = new THREE.Mesh(
+          new THREE.CircleGeometry(0.09, 8),
+          new THREE.MeshBasicMaterial({
+            color: 0xbbffff, transparent: true, opacity: 0.3,
+            depthWrite: false, side: THREE.DoubleSide
+          })
+        );
+        dot.rotation.x = -Math.PI/2;
+        dot.position.set(x, PLAY_Y - 0.34, -i * 6.5 + 10);
+        dot.renderOrder = 4;
+        S.scene.add(dot);
+        S.laneDashes.push(dot);
+      }
+    }
+  }
+
+  /**
+   * Builds Santa's group: the red sleigh (base, back, front, gold runners and
+   * three gift boxes), the Santa figure (body, head, beard, hat, arms) and the
+   * harness lines connecting the sleigh to the reindeer positions. Assigns
+   * `state.santaGroup` and `state.sleigh`.
+   */
+  function buildSanta() {
+    const santaGroup = new THREE.Group();
+
+    const sleigh = new THREE.Group();
+    const sleighMat = new THREE.MeshPhongMaterial({ color: 0xcc2222 });
+    const goldMat = new THREE.MeshPhongMaterial({ color: 0xffd700 });
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.4, 3), sleighMat);
+    base.position.y = 0.6; base.castShadow = true;
+    sleigh.add(base);
+
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 0.3), sleighMat);
+    back.position.set(0, 1.1, 1.4);
+    sleigh.add(back);
+
+    const front = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 0.3), sleighMat);
+    front.position.set(0, 0.95, -1.5);
+    sleigh.add(front);
+
+    for (const x of [-0.8, 0.8]) {
+      const runner = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 3.4), goldMat);
+      runner.position.set(x, 0.2, 0);
+      sleigh.add(runner);
+    }
+
+    const presentColors = [0x2196f3, 0x4caf50, 0xffc107, 0x9c27b0];
+    for (let i = 0; i < 3; i++) {
+      const p = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.5, 0.5),
+        new THREE.MeshPhongMaterial({ color: presentColors[i] })
+      );
+      p.position.set((i-1)*0.5, 1.05, 0.9);
+      sleigh.add(p);
+      const ribbon = new THREE.Mesh(
+        new THREE.BoxGeometry(0.52, 0.52, 0.1),
+        new THREE.MeshPhongMaterial({ color: 0xffffff })
+      );
+      ribbon.position.copy(p.position);
+      sleigh.add(ribbon);
+    }
+    santaGroup.add(sleigh);
+
+    const santa = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.55, 0.9, 12),
+      new THREE.MeshPhongMaterial({ color: 0xdd1111 })
+    );
+    body.position.y = 1.25; body.castShadow = true;
+    santa.add(body);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12),
+      new THREE.MeshPhongMaterial({ color: 0xffccaa })
+    );
+    head.position.y = 1.95;
+    santa.add(head);
+
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10),
+      new THREE.MeshPhongMaterial({ color: 0xffffff })
+    );
+    beard.position.set(0, 1.82, -0.18);
+    santa.add(beard);
+
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.5, 10),
+      new THREE.MeshPhongMaterial({ color: 0xcc0000 })
+    );
+    hat.position.y = 2.3;
+    santa.add(hat);
+
+    const hatBall = new THREE.Mesh(new THREE.SphereGeometry(0.09),
+      new THREE.MeshPhongMaterial({ color: 0xffffff })
+    );
+    hatBall.position.y = 2.55;
+    santa.add(hatBall);
+
+    for (const x of [-0.35, 0.35]) {
+      const arm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 0.6),
+        new THREE.MeshPhongMaterial({ color: 0xdd1111 })
+      );
+      arm.rotation.x = Math.PI / 2.5;
+      arm.position.set(x, 1.45, -0.3);
+      santa.add(arm);
+    }
+
+    santa.position.z = 0.3;
+    santaGroup.add(santa);
+    santaGroup.userData.santa = santa;
+
+    const reinMat = new THREE.LineBasicMaterial({ color: 0x553311 });
+    for (const x of [-1.2, 1.2]) {
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(x * 0.3, 1.5, -0.5),
+        new THREE.Vector3(x, 1.2, -6)
+      ]);
+      santaGroup.add(new THREE.Line(geo, reinMat));
+    }
+
+    S.santaGroup = santaGroup;
+    S.sleigh = sleigh;
+  }
+
+  /**
+   * Builds a single low-poly reindeer (body, head, glowing red nose, antlers
+   * and four legs) and returns the group. Two of these are pulled into
+   * `state.santaGroup` during init().
+   */
+  function buildReindeer() {
+    const r = new THREE.Group();
+    const brown = new THREE.MeshPhongMaterial({ color: 0x8b5a2b });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 1.4), brown);
+    body.position.y = 1.0; body.castShadow = true;
+    r.add(body);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.5), brown);
+    head.position.set(0, 1.5, -0.8);
+    r.add(head);
+
+    const nose = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09),
+      new THREE.MeshPhongMaterial({ color: 0xff2222, emissive: 0x881111 })
+    );
+    nose.position.set(0, 1.5, -1.08);
+    r.add(nose);
+
+    const antMat = new THREE.MeshPhongMaterial({ color: 0x5c4a2a });
+    for (const x of [-0.15, 0.15]) {
+      const a = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4), antMat);
+      a.position.set(x, 1.8, -0.8);
+      a.rotation.z = x * 2;
+      r.add(a);
+    }
+
+    for (const x of [-0.2, 0.2]) for (const z of [-0.5, 0.5]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.7, 0.12), brown);
+      leg.position.set(x, 0.4, z);
+      r.add(leg);
+    }
+    return r;
+  }
+
+  /**
+   * Builds a drone collectible: dark body with four rotor arms, spinning rotors
+   * (flagged via userData.rotor), a blinking green light (userData.blink), a
+   * faint pulsing green aura sphere (userData.aura) marking it as a collectible
+   * and a blue gift pack with ribbon and bow slung underneath, slightly larger
+   * than the drone body. Returns the group positioned at y = 1.4.
+   */
+  function buildDrone() {
+    const d = new THREE.Group();
+    const dark = new THREE.MeshPhongMaterial({ color: 0x333344 });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.25, 0.7), dark);
+    body.castShadow = true;
+    d.add(body);
+
+    for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.5), dark);
+      arm.position.set(x/1.4, 0, z/1.4);
+      arm.rotation.y = Math.atan2(x, z);
+      d.add(arm);
+      const rotor = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.3, 0.3, 0.03, 12),
+        new THREE.MeshPhongMaterial({ color: 0x88aacc, transparent: true, opacity: 0.6 })
+      );
+      rotor.position.set(x, 0.12, z);
+      rotor.userData.rotor = true;
+      d.add(rotor);
+    }
+
+    // Gift pack carried underneath, slightly bigger than the drone body, with
+    // ribbon bands and a bow on top.
+    const giftPack = new THREE.Group();
+    const packMat = new THREE.MeshPhongMaterial({ color: 0x2196f3 });
+    const ribbonMat = new THREE.MeshPhongMaterial({ color: 0xff3344 });
+
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), packMat);
+    giftPack.add(pack);
+
+    for (const rot of [0, Math.PI / 2]) {
+      const bandV = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.94, 0.12), ribbonMat);
+      bandV.rotation.y = rot;
+      giftPack.add(bandV);
+      const bandH = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.12, 0.94), ribbonMat);
+      bandH.rotation.y = rot;
+      giftPack.add(bandH);
+    }
+
+    for (const tilt of [Math.PI / 4, -Math.PI / 4]) {
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.05, 8, 12), ribbonMat);
+      bow.position.y = 0.5;
+      bow.rotation.set(Math.PI / 2, 0, tilt);
+      giftPack.add(bow);
+    }
+
+    giftPack.position.y = -0.75;
+    d.add(giftPack);
+
+    const light = new THREE.Mesh(
+      new THREE.SphereGeometry(0.08),
+      new THREE.MeshPhongMaterial({ color: 0x00ff00, emissive: 0x00aa00 })
+    );
+    light.position.y = 0.2;
+    light.userData.blink = true;
+    d.add(light);
+
+    // Enlarged and offset downward so the aura encloses the whole drone plus
+    // the gift pack it carries.
+    const aura = new THREE.Mesh(
+      new THREE.SphereGeometry(1.2, 16, 16),
+      new THREE.MeshPhongMaterial({
+        color: 0x44ff88, emissive: 0x22cc55,
+        transparent: true, opacity: 0.18, depthWrite: false,
+      })
+    );
+    aura.position.y = -0.3;
+    aura.userData.aura = true;
+    d.add(aura);
+
+    d.position.y = 1.4;
+    return d;
+  }
+
+  /**
+   * Builds a highly detailed pigeon obstacle: two-tone plump body with a pale
+   * breast, glossy iridescent neck ring, head with orange eyes (pupils and
+   * specular glints) ringed in white, a two-part beak with nostrils on a bumpy
+   * cere, layered wings (coverts, a dark secondary band and a five-feather
+   * primary fan), a five-feather fan tail with dark bands, and scaly legs with
+   * splayed three-toed feet. Wing groups are tagged with userData.wingSide so
+   * the animate loop can flap them.
+   */
+  function buildPigeon() {
+    const p = new THREE.Group();
+    const bodyMat   = new THREE.MeshPhongMaterial({ color: 0x9aa4b0 });
+    const breastMat = new THREE.MeshPhongMaterial({ color: 0xc7cdd6 });
+    const darkMat   = new THREE.MeshPhongMaterial({ color: 0x626d7a });
+    const neckMat   = new THREE.MeshPhongMaterial({ color: 0x4a6741, emissive: 0x16221a, specular: 0x99ffcc, shininess: 80 }); // iridescent green
+    const beakMat   = new THREE.MeshPhongMaterial({ color: 0x33383e });
+    const eyeMat    = new THREE.MeshPhongMaterial({ color: 0xff8c1a, emissive: 0x663500 }); // orange eyes
+    const pupilMat  = new THREE.MeshPhongMaterial({ color: 0x111111 });
+    const feetMat   = new THREE.MeshPhongMaterial({ color: 0xd94f4f });
+    const wingMat   = new THREE.MeshPhongMaterial({ color: 0x6e7885 });
+    const covertMat = new THREE.MeshPhongMaterial({ color: 0x828c99 });
+    const wingTipMat= new THREE.MeshPhongMaterial({ color: 0x3a424c });
+    const ringMat   = new THREE.MeshPhongMaterial({ color: 0xffffff });
+
+    // Plump two-tone body with a pale breast patch
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), bodyMat);
+    body.scale.set(1, 0.9, 1.45);
+    body.castShadow = true;
+    p.add(body);
+    const breast = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 14), breastMat);
+    breast.scale.set(0.85, 0.75, 0.85);
+    breast.position.set(0, -0.07, -0.16);
+    p.add(breast);
+
+    // Glossy iridescent neck ring
+    const neck = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.06, 10, 18), neckMat);
+    neck.rotation.x = Math.PI / 2.2;
+    neck.position.set(0, 0.14, -0.28);
+    p.add(neck);
+
+    // Head
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 14), darkMat);
+    head.position.set(0, 0.24, -0.4);
+    p.add(head);
+
+    // Eyes on both sides with pupils, glints and white orbital rings
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), eyeMat);
+      eye.position.set(side * 0.11, 0.28, -0.44);
+      p.add(eye);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 8), pupilMat);
+      pupil.position.set(side * 0.125, 0.285, -0.465);
+      p.add(pupil);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6),
+        new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x888888 }));
+      glint.position.set(side * 0.128, 0.298, -0.452);
+      p.add(glint);
+      const eyeRing = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.012, 6, 12), ringMat);
+      eyeRing.position.set(side * 0.115, 0.28, -0.44);
+      eyeRing.rotation.y = Math.PI / 2;
+      p.add(eyeRing);
+    }
+
+    // Two-part beak (upper + lower mandible) on a bumpy cere with nostrils
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 8), beakMat);
+    beak.rotation.x = -Math.PI / 2;
+    beak.position.set(0, 0.22, -0.56);
+    p.add(beak);
+    const lowerBeak = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.09, 6), beakMat);
+    lowerBeak.rotation.x = -Math.PI / 2;
+    lowerBeak.position.set(0, 0.2, -0.545);
+    p.add(lowerBeak);
+    const cere = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.045, 0.05),
+      new THREE.MeshPhongMaterial({ color: 0xe8e4d8 }));
+    cere.position.set(0, 0.26, -0.52);
+    p.add(cere);
+    for (const side of [-1, 1]) {
+      const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), pupilMat);
+      nostril.position.set(side * 0.018, 0.27, -0.535);
+      p.add(nostril);
+    }
+
+    // Layered wings: inner wing, covert row, secondary band, primary feather fan
+    for (const side of [-1, 1]) {
+      const wingGroup = new THREE.Group();
+      wingGroup.position.set(side * 0.2, 0.12, 0);
+
+      const inner = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 0.4), wingMat);
+      inner.position.set(side * 0.21, 0, 0);
+      wingGroup.add(inner);
+
+      // Overlapping covert feathers along the leading edge
+      for (let c = 0; c < 4; c++) {
+        const covert = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.1), covertMat);
+        covert.position.set(side * (0.08 + c * 0.11), 0.022, -0.15);
+        covert.rotation.y = side * 0.12;
+        wingGroup.add(covert);
+      }
+
+      // Dark secondary feather band
+      const secondaries = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.13), darkMat);
+      secondaries.position.set(side * 0.3, -0.005, 0.13);
+      secondaries.rotation.y = side * 0.08;
+      wingGroup.add(secondaries);
+
+      // Five dark primary feathers fanned out from the wing tip
+      for (let f = 0; f < 5; f++) {
+        const feather = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.07), wingTipMat);
+        feather.position.set(side * (0.46 + f * 0.02), -0.012 - f * 0.004, -0.16 + f * 0.1);
+        feather.rotation.y = side * (0.1 + f * 0.09);
+        wingGroup.add(feather);
+      }
+
+      wingGroup.userData.wingSide = side;
+      p.add(wingGroup);
+    }
+
+    // Fan tail of 5 banded feathers
+    for (let f = -2; f <= 2; f++) {
+      const tailGroup = new THREE.Group();
+      tailGroup.position.set(f * 0.07, 0.05, 0.46);
+      tailGroup.rotation.y = f * 0.18;
+      const feather = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.34), darkMat);
+      tailGroup.add(feather);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.024, 0.05), wingTipMat);
+      band.position.z = 0.12;
+      tailGroup.add(band);
+      p.add(tailGroup);
+    }
+
+    // Scaly legs with splayed three-toed feet
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.013, 0.13, 6), feetMat);
+      leg.position.set(side * 0.08, -0.2, 0.05);
+      p.add(leg);
+      for (let t = -1; t <= 1; t++) {
+        const toe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.015, 0.09), feetMat);
+        toe.position.set(side * 0.08 + t * 0.024, -0.265, -0.01);
+        toe.rotation.y = t * 0.3;
+        p.add(toe);
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.007, 0.03, 5), pupilMat);
+        claw.rotation.x = -Math.PI / 2;
+        claw.position.set(side * 0.08 + t * 0.037, -0.265, -0.06);
+        p.add(claw);
+      }
+      const rearToe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.015, 0.06), feetMat);
+      rearToe.position.set(side * 0.08, -0.265, 0.11);
+      p.add(rearToe);
+    }
+
+    p.position.y = 1.6;
+    return p;
+  }
+
+  /**
+   * Builds the Grinch-elf obstacle: shaggy green torso covered in fur tufts
+   * with a pale belly patch, belt with gold buckle, big head with a pointy
+   * upturned nose (nostrils), angry brows, glowing yellow eyes with slit
+   * pupils and glints, a dark mouth interior with tongue and jagged teeth
+   * (including side fangs), cheek fur ruff, pointy ears, curvy tail with a
+   * tuft, clawed hands, bat-like flapping wings with finger bones and claws
+   * (userData.wingSide), clawed feet and a droopy stolen Santa hat with a fur
+   * trim and pom-pom.
+   */
+  function buildGrinchElf() {
+    const g = new THREE.Group();
+    const green      = new THREE.MeshPhongMaterial({ color: 0x2e8b3e });
+    const darkGreen  = new THREE.MeshPhongMaterial({ color: 0x1f6b30 });
+    const bellyMat   = new THREE.MeshPhongMaterial({ color: 0x9fb87a });
+    const hatRed     = new THREE.MeshPhongMaterial({ color: 0xcc0000 });
+    const white      = new THREE.MeshPhongMaterial({ color: 0xffffff });
+    const eyeMat     = new THREE.MeshPhongMaterial({ color: 0xffee00, emissive: 0x665500 });
+    const teethMat   = new THREE.MeshPhongMaterial({ color: 0xf5f0dc });
+    const mouthMat   = new THREE.MeshPhongMaterial({ color: 0x5c0f0f });
+    const tongueMat  = new THREE.MeshPhongMaterial({ color: 0xc24545 });
+    const wingMemMat = new THREE.MeshPhongMaterial({
+      color: 0x1f6b30, transparent: true, opacity: 0.9, side: THREE.DoubleSide
+    });
+    const beltMat    = new THREE.MeshPhongMaterial({ color: 0x222222 });
+    const buckleMat  = new THREE.MeshPhongMaterial({ color: 0xffd700, emissive: 0x665500 });
+
+    // Shaggy torso (layered spheres give a fur silhouette) with belly patch
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 14), green);
+    torso.scale.set(0.95, 1.05, 1.1);
+    torso.castShadow = true;
+    g.add(torso);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), bellyMat);
+    belly.scale.set(0.85, 0.95, 0.6);
+    belly.position.set(0, -0.03, -0.14);
+    g.add(belly);
+    for (let i = 0; i < 9; i++) {
+      const fuzz = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), darkGreen);
+      fuzz.position.set(
+        Math.sin(i * 2.1) * 0.28,
+        Math.cos(i * 1.7) * 0.24,
+        0.12 + Math.cos(i * 2.5) * 0.18
+      );
+      g.add(fuzz);
+    }
+
+    // Belt with gold buckle
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.045, 8, 16), beltMat);
+    belt.rotation.x = Math.PI / 2;
+    belt.position.y = -0.08;
+    g.add(belt);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, 0.04), buckleMat);
+    buckle.position.set(0, -0.08, -0.29);
+    g.add(buckle);
+
+    // Big head with cheek fur ruff
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 16), green);
+    head.scale.set(1, 1.05, 0.95);
+    head.position.set(0, 0.42, -0.05);
+    g.add(head);
+    for (const side of [-1, 1]) {
+      for (let c = 0; c < 3; c++) {
+        const cheek = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 5), darkGreen);
+        cheek.position.set(side * 0.24, 0.36 - c * 0.07, -0.08);
+        cheek.rotation.z = side * -1.9;
+        cheek.rotation.x = 0.3;
+        g.add(cheek);
+      }
+    }
+
+    // Long pointy upturned nose (signature Grinch feature) with nostrils
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 8), green);
+    nose.rotation.x = -Math.PI / 2.3;
+    nose.position.set(0, 0.4, -0.32);
+    g.add(nose);
+    for (const side of [-1, 1]) {
+      const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), mouthMat);
+      nostril.position.set(side * 0.025, 0.37, -0.43);
+      g.add(nostril);
+    }
+
+    // Angry slanted eyebrows over the eyes
+    for (const side of [-1, 1]) {
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.03), darkGreen);
+      brow.position.set(side * 0.1, 0.53, -0.22);
+      brow.rotation.z = side * 0.55;
+      g.add(brow);
+    }
+
+    // Glowing yellow eyes with slit pupils and specular glints
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), eyeMat);
+      eye.position.set(side * 0.1, 0.47, -0.24);
+      g.add(eye);
+      const pupil = new THREE.Mesh(
+        new THREE.BoxGeometry(0.015, 0.05, 0.02),
+        new THREE.MeshPhongMaterial({ color: 0x111111 })
+      );
+      pupil.position.set(side * 0.1, 0.47, -0.29);
+      g.add(pupil);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 6),
+        new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x888888 }));
+      glint.position.set(side * 0.115, 0.49, -0.285);
+      g.add(glint);
+    }
+
+    // Wide mischievous grin: dark mouth interior, tongue and jagged teeth
+    const mouth = new THREE.Mesh(
+      new THREE.TorusGeometry(0.14, 0.035, 8, 14, Math.PI),
+      new THREE.MeshPhongMaterial({ color: 0x8b1a1a })
+    );
+    mouth.position.set(0, 0.3, -0.2);
+    mouth.rotation.x = Math.PI;
+    mouth.rotation.z = Math.PI;
+    g.add(mouth);
+    const mouthInner = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), mouthMat);
+    mouthInner.scale.set(1.1, 0.55, 0.5);
+    mouthInner.position.set(0, 0.3, -0.22);
+    g.add(mouthInner);
+    const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), tongueMat);
+    tongue.scale.set(1.2, 0.4, 1);
+    tongue.position.set(0, 0.27, -0.24);
+    g.add(tongue);
+    for (let t = -1; t <= 1; t++) {
+      const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.05, 4), teethMat);
+      tooth.position.set(t * 0.07, 0.33, -0.28);
+      tooth.rotation.x = Math.PI;
+      g.add(tooth);
+    }
+    // Corner fangs
+    for (const side of [-1, 1]) {
+      const fang = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 4), teethMat);
+      fang.position.set(side * 0.13, 0.31, -0.25);
+      fang.rotation.x = Math.PI;
+      fang.rotation.z = side * 0.3;
+      g.add(fang);
+    }
+
+    // Long pointy ears
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.32, 6), green);
+      ear.position.set(side * 0.3, 0.47, 0.02);
+      ear.rotation.z = side * -1.3;
+      g.add(ear);
+      const earInner = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.18, 6), darkGreen);
+      earInner.position.set(side * 0.31, 0.47, 0.0);
+      earInner.rotation.z = side * -1.3;
+      g.add(earInner);
+    }
+
+    // Curvy tail with a fur tuft at the tip
+    const tailBase = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 6, 10, Math.PI * 0.8), green);
+    tailBase.position.set(0, -0.15, 0.3);
+    tailBase.rotation.y = Math.PI;
+    g.add(tailBase);
+    const tailTuft = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), darkGreen);
+    tailTuft.position.set(0, -0.06, 0.42);
+    g.add(tailTuft);
+
+    // Clawed hands tucked near the chest
+    for (const side of [-1, 1]) {
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), green);
+      hand.position.set(side * 0.22, 0.02, -0.2);
+      g.add(hand);
+      for (let f = 0; f < 3; f++) {
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.06, 5), teethMat);
+        claw.position.set(side * (0.22 + (f - 1) * 0.02), -0.02, -0.25);
+        claw.rotation.x = Math.PI * 0.85;
+        g.add(claw);
+      }
+    }
+
+    // Bat-like wings: bone arm, finger bones, membrane, animated flapping
+    for (const side of [-1, 1]) {
+      const wingGroup = new THREE.Group();
+      wingGroup.position.set(side * 0.28, 0.18, 0.05);
+
+      // Wing bone (upper arm)
+      const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.5), darkGreen);
+      bone.rotation.z = side * -1.1;
+      bone.position.set(side * 0.25, 0.1, 0);
+      wingGroup.add(bone);
+
+      // Finger bones supporting the membrane
+      for (let f = 0; f < 2; f++) {
+        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.008, 0.34), darkGreen);
+        finger.position.set(side * (0.38 + f * 0.06), 0.16 - f * 0.1, 0.05);
+        finger.rotation.z = side * -0.7;
+        wingGroup.add(finger);
+      }
+
+      // Membrane panel
+      const membrane = new THREE.Mesh(new THREE.CircleGeometry(0.45, 3, Math.PI * 0.55, Math.PI * 0.55), wingMemMat);
+      membrane.position.set(side * 0.2, 0, 0.08);
+      membrane.rotation.y = side * 0.5;
+      membrane.scale.set(side, 1, 1);
+      wingGroup.add(membrane);
+
+      // Two finger claws at the wing tip
+      for (let f = 0; f < 2; f++) {
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.12, 5), teethMat);
+        claw.position.set(side * (0.42 + f * 0.04), 0.28 - f * 0.06, 0.05);
+        claw.rotation.z = side * -0.8;
+        wingGroup.add(claw);
+      }
+
+      wingGroup.userData.wingSide = side;
+      g.add(wingGroup);
+    }
+
+    // Tiny dangling feet with clawed toes
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.16), darkGreen);
+      leg.position.set(side * 0.1, -0.35, 0);
+      g.add(leg);
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), green);
+      foot.scale.set(1, 0.5, 1.3);
+      foot.position.set(side * 0.1, -0.45, -0.04);
+      g.add(foot);
+      for (let t = -1; t <= 1; t++) {
+        const toeClaw = new THREE.Mesh(new THREE.ConeGeometry(0.01, 0.04, 5), teethMat);
+        toeClaw.rotation.x = -Math.PI / 2;
+        toeClaw.position.set(side * 0.1 + t * 0.018, -0.45, -0.1);
+        g.add(toeClaw);
+      }
+    }
+
+    // Droopy stolen-toy Santa hat with fur trim and pom-pom
+    const hatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.08, 10), hatRed);
+    hatBase.position.set(0, 0.66, -0.02);
+    g.add(hatBase);
+    const hatTrim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.045, 8, 14), white);
+    hatTrim.rotation.x = Math.PI / 2;
+    hatTrim.position.set(0, 0.64, -0.02);
+    g.add(hatTrim);
+    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 8), hatRed);
+    hatCone.position.set(0.08, 0.82, 0.12);
+    hatCone.rotation.x = 0.7;
+    hatCone.rotation.z = 0.3;
+    g.add(hatCone);
+    const hatBall = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), white);
+    hatBall.position.set(0.24, 0.72, 0.35);
+    g.add(hatBall);
+
+    g.position.y = 1.5;
+    return g;
+  }
+
+  /**
+   * Builds a skyscraper obstacle centered on its lane. Its base is fixed at
+   * BUILDING_BOTTOM_Y (the same bottom line the houses stand on) and its top
+   * uses the shared SKYSCRAPER_TOP_MIN/MAX range (the same as background city
+   * skyscrapers), so the per-spawn height randomization only moves the top.
+   * The width uses the shared skyscraperWidth() range (65–100% of the path
+   * width). It fades out as
+   * the player approaches so it never blocks the view of the lanes. All
+   * materials that should fade are collected in `b.userData.fadeMats`.
+   */
+  function buildTower() {
+    const b = new THREE.Group();
+    const width = skyscraperWidth();
+    const topY  = SKYSCRAPER_TOP_MIN + Math.random() * (SKYSCRAPER_TOP_MAX - SKYSCRAPER_TOP_MIN);
+    const height = topY - BUILDING_BOTTOM_Y;            // fixed base; only the top varies
+    const colors = [0x556677, 0x6d4c33, 0x7a8a99, 0x8b6f52];
+
+    const fadeMats = [];
+
+    const bld = new THREE.Mesh(
+      new THREE.BoxGeometry(width, height, width),
+      new THREE.MeshPhongMaterial({
+        color: colors[Math.floor(Math.random()*colors.length)],
+        transparent: true, opacity: 1
+      })
+    );
+    bld.position.y = (topY + BUILDING_BOTTOM_Y) / 2;    // centered between the fixed base and the top
+    b.add(bld);
+    fadeMats.push(bld.material);
+
+    const cap = new THREE.Mesh(
+      new THREE.BoxGeometry(width, 0.15, width),
+      new THREE.MeshPhongMaterial({ color: 0xeef4fb, transparent: true, opacity: 1 })
+    );
+    cap.position.y = topY + 0.08;
+    b.add(cap);
+    fadeMats.push(cap.material);
+
+    const winMat = new THREE.MeshPhongMaterial({
+      color: 0xffdd66, emissive: 0x998822, transparent: true, opacity: 1
+    });
+    // Taller tops get more rows of lit windows, so the height difference is
+    // visible even at a distance. Rows are keyed to how far above the shared
+    // SKYSCRAPER_TOP_MIN the top sits, because the base depth is fixed.
+    const winRows = 2 + Math.round((topY - SKYSCRAPER_TOP_MIN) / 0.9);
+    for (let f = 0; f < winRows; f++) {
+      for (const w of [-0.45, 0.45]) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.5, 0.04), winMat);
+        win.position.set(w, topY - 0.78 - f * 1.1, width / 2 + 0.01);
+        b.add(win);
+      }
+    }
+    fadeMats.push(winMat);
+
+    b.userData.fadeMats = fadeMats;
+    return b;
+  }
+
+  /**
+   * Builds a house with a brick chimney — the present-delivery target. Its
+   * base is fixed at BUILDING_BOTTOM_Y (the shared bottom line for lane
+   * obstacles); only its footprint (w/d) varies per spawn, never its bottom.
+   * The chimney top carries a `glow` mesh (userData.glow) that lights up when
+   * presents are delivered to it.
+   */
+  function buildHouseWithChimney() {
+    const h = new THREE.Group();
+
+    const wallColors = [0x8b5a3c, 0xa0522d, 0x7d6b5d, 0x6b7c8a, 0x9c8a70];
+    const wall = new THREE.MeshPhongMaterial({ color: wallColors[Math.floor(Math.random()*wallColors.length)] });
+
+    const w = 3 + Math.random();
+    const d = 3 + Math.random();
+    // Body top is fixed at -5 (the roof/chimney line); the bottom reaches the
+    // shared BUILDING_BOTTOM_Y, so lowering that constant deepens the body.
+    const bodyH = -5 - BUILDING_BOTTOM_Y;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, bodyH, d), wall);
+    body.position.y = BUILDING_BOTTOM_Y + bodyH / 2;   // fixed base; body spans bottom … bottom + bodyH
+    h.add(body);
+
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2, 4),
+      new THREE.MeshPhongMaterial({ color: 0xeef4fb })
+    );
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = -3.5;
+    h.add(roof);
+
+    const brick = new THREE.MeshPhongMaterial({ color: 0xa04030 });
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.4, 0.6), brick);
+    chimney.position.set(0, -2.2, 0);
+    chimney.castShadow = true;
+    h.add(chimney);
+
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.15, 0.8), brick);
+    rim.position.set(0, -1.05, 0);
+    h.add(rim);
+
+    const glow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.1, 0.45),
+      new THREE.MeshPhongMaterial({ color: 0x331100, emissive: 0x000000 })
+    );
+    glow.position.set(0, -0.98, 0);
+    glow.userData.glow = true;
+    h.add(glow);
+
+    const winMat = new THREE.MeshPhongMaterial({ color: 0xffcc55, emissive: 0x886622 });
+    for (const x of [-0.7, 0.7]) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.05), winMat);
+      win.position.set(x, -6, d / 2 + 0.03);
+      h.add(win);
+    }
+
+    return h;
+  }
+
+  /**
+   * Builds a background city building. 30% chance of a tall skyscraper with a
+   * lit cap and windows, otherwise a shorter house-shaped block with a roof.
+   * Both variants stand on the shared BUILDING_BOTTOM_Y ground line; the
+   * skyscraper tops are randomised within the shared SKYSCRAPER_TOP_MIN/MAX
+   * range and its footprint uses the shared skyscraperWidth() range, matching
+   * the tower obstacles.
+   */
+  function buildCityBuilding() {
+    const g = new THREE.Group();
+    const tall = Math.random() < 0.3;
+    // Tall skyscrapers share the tower obstacles' width range; the shorter
+    // house-shaped blocks keep their own random footprint.
+    let w, d;
+    if (tall) {
+      w = d = skyscraperWidth();
+    } else {
+      w = 3 + Math.random() * 3;
+      d = 3 + Math.random() * 3;
+    }
+    // Footprint half-widths, used by buildCity/recycling to keep buildings clear
+    // of the play paths.
+    g.userData.halfW = w / 2;
+    g.userData.halfD = d / 2;
+
+    if (tall) {
+      const topY = SKYSCRAPER_TOP_MIN + Math.random() * (SKYSCRAPER_TOP_MAX - SKYSCRAPER_TOP_MIN);
+      const height = topY - BUILDING_BOTTOM_Y;          // shared fixed bottom
+      const bld = new THREE.Mesh(
+        new THREE.BoxGeometry(w, height, d),
+        new THREE.MeshPhongMaterial({ color: [0x556677, 0x4a5a6a, 0x5d6d7e][Math.floor(Math.random()*3)] })
+      );
+      bld.position.y = topY - height / 2;
+      g.add(bld);
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.15, 0.15, d + 0.15),
+        new THREE.MeshPhongMaterial({ color: 0xeef4fb })
+      );
+      cap.position.y = topY + 0.07;
+      g.add(cap);
+      const winMat = new THREE.MeshPhongMaterial({ color: 0xffdd66, emissive: 0x998822 });
+      for (let f = 0; f < 2; f++)
+        for (const x of [-w*0.2, w*0.2]) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.05), winMat);
+          win.position.set(x, topY - 1 - f * 1.2, d / 2 + 0.03);
+          g.add(win);
+        }
+    } else {
+      // Wall top is fixed at -4 (the roof line); the bottom reaches the shared
+      // BUILDING_BOTTOM_Y like every other building.
+      const wallH = -4 - BUILDING_BOTTOM_Y;
+      const wall = new THREE.Mesh(
+        new THREE.BoxGeometry(w, wallH, d),
+        new THREE.MeshPhongMaterial({ color: [0x8b5a3c, 0x7d6b5d, 0x6b7c8a][Math.floor(Math.random()*3)] })
+      );
+      wall.position.y = (BUILDING_BOTTOM_Y - 4) / 2;
+      g.add(wall);
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2, 4),
+        new THREE.MeshPhongMaterial({ color: 0xeef4fb })
+      );
+      roof.rotation.y = Math.PI / 4;
+      roof.position.y = -3;
+      g.add(roof);
+    }
+    return g;
+  }
+
+  /**
+   * Populates the city skyline by scattering city buildings in a grid behind
+   * the play area. Each building is pushed outward until its footprint clears
+   * the play paths (|x| >= PATH_HALF_WIDTH), so no background building ever
+   * encroaches on the lanes. Buildings are stored in `state.cityBuildings` so
+   * the animate loop can recycle them.
+   */
+  function buildCity() {
+    for (let z = 10; z > -180; z -= 9) {
+      for (let x = -65; x <= 65; x += 9) {
+        const b = buildCityBuilding();
+        const bx = x + (Math.random() - 0.5) * 4;
+        const minAbsX = PATH_HALF_WIDTH + b.userData.halfW;
+        // Push the building outward (away from the centre) until it clears the path.
+        const side = bx >= 0 ? 1 : -1;
+        const placedX = side * Math.max(Math.abs(bx), minAbsX);
+        b.position.set(
+          placedX,
+          0,
+          z + (Math.random() - 0.5) * 5
+        );
+        S.scene.add(b);
+        S.cityBuildings.push(b);
+      }
+    }
+  }
+
+  SG.models = {
+    buildLanes, buildSanta, buildReindeer, buildDrone, buildPigeon,
+    buildGrinchElf, buildTower, buildHouseWithChimney, buildCityBuilding,
+    buildCity
+  };
+})(window);
