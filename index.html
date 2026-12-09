@@ -70,6 +70,11 @@ const MAX_SPEED = 70;
 // obstacles, houses and background city buildings alike. Bodies never extend
 // below this line, so height randomization only moves the tops.
 const BUILDING_BOTTOM_Y = -10;
+// Shared top-height range (world Y) for tower obstacles and background city
+// skyscrapers, so both read as the same skyline. The base stays at
+// BUILDING_BOTTOM_Y; only the top varies within this range.
+const SKYSCRAPER_TOP_MIN = 1.0;
+const SKYSCRAPER_TOP_MAX = -FOG_Y + 6;
 let laneIndex = 1;
 let targetX = LANES[1];
 let speed = 18;
@@ -871,17 +876,17 @@ function buildGrinchElf() {
 
 /**
  * Builds a skyscraper obstacle centered on its lane. Its base is fixed at
- * BUILDING_BOTTOM_Y (the same bottom line the houses stand on), so the
- * per-spawn height randomization only moves the top: the roof cap sits at a
- * random height of 1.0–4.5 above the lane while the body never extends below
- * the shared bottom. The width is 50–80% of the path width. It fades out as
+ * BUILDING_BOTTOM_Y (the same bottom line the houses stand on) and its top
+ * uses the shared SKYSCRAPER_TOP_MIN/MAX range (the same as background city
+ * skyscrapers), so the per-spawn height randomization only moves the top.
+ * The width is 50–80% of the path width. It fades out as
  * the player approaches so it never blocks the view of the lanes. All
  * materials that should fade are collected in `b.userData.fadeMats`.
  */
 function buildTower() {
   const b = new THREE.Group();
   const width = (0.5 + Math.random() * 0.3) * 2.7;    // 50–80% of path width
-  const topY  = 1.0 + Math.random() * 3.5;            // visible top height above the lane
+  const topY  = SKYSCRAPER_TOP_MIN + Math.random() * (SKYSCRAPER_TOP_MAX - SKYSCRAPER_TOP_MIN);
   const height = topY - BUILDING_BOTTOM_Y;            // fixed base; only the top varies
   const colors = [0x556677, 0x6d4c33, 0x7a8a99, 0x8b6f52];
 
@@ -910,9 +915,9 @@ function buildTower() {
     color: 0xffdd66, emissive: 0x998822, transparent: true, opacity: 1
   });
   // Taller tops get more rows of lit windows, so the height difference is
-  // visible even at a distance. Rows are keyed to topY (the visible skyline
-  // portion) because the body depth below the base is fixed.
-  const winRows = 2 + Math.round((topY - 1.0) / 0.9);
+  // visible even at a distance. Rows are keyed to how far above the shared
+  // SKYSCRAPER_TOP_MIN the top sits, because the base depth is fixed.
+  const winRows = 2 + Math.round((topY - SKYSCRAPER_TOP_MIN) / 0.9);
   for (let f = 0; f < winRows; f++) {
     for (const w of [-0.45, 0.45]) {
       const win = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.5, 0.04), winMat);
@@ -987,8 +992,9 @@ function buildHouseWithChimney() {
 /**
  * Builds a background city building. 30% chance of a tall skyscraper with a
  * lit cap and windows, otherwise a shorter house-shaped block with a roof.
- * Both variants stand on the shared BUILDING_BOTTOM_Y ground line; only their
- * tops are randomised.
+ * Both variants stand on the shared BUILDING_BOTTOM_Y ground line; the
+ * skyscraper tops are randomised within the shared SKYSCRAPER_TOP_MIN/MAX
+ * range, matching the tower obstacles.
  */
 function buildCityBuilding() {
   const g = new THREE.Group();
@@ -1001,7 +1007,7 @@ function buildCityBuilding() {
   g.userData.halfD = d / 2;
 
   if (tall) {
-    const topY = -FOG_Y + 2 + Math.random() * 4;      // randomized top
+    const topY = SKYSCRAPER_TOP_MIN + Math.random() * (SKYSCRAPER_TOP_MAX - SKYSCRAPER_TOP_MIN);
     const height = topY - BUILDING_BOTTOM_Y;          // shared fixed bottom
     const bld = new THREE.Mesh(
       new THREE.BoxGeometry(w, height, d),
