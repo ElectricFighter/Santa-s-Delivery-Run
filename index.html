@@ -387,8 +387,10 @@ function buildReindeer() {
 
 /**
  * Builds a drone collectible: dark body with four rotor arms, spinning rotors
- * (flagged via userData.rotor), a blinking red light (userData.blink) and a
- * blue gift slung underneath. Returns the group positioned at y = 1.4.
+ * (flagged via userData.rotor), a blinking green light (userData.blink), a
+ * faint pulsing green aura sphere (userData.aura) marking it as a collectible
+ * and a blue gift pack with ribbon and bow slung underneath, slightly larger
+ * than the drone body. Returns the group positioned at y = 1.4.
  */
 function buildDrone() {
   const d = new THREE.Group();
@@ -412,20 +414,54 @@ function buildDrone() {
     d.add(rotor);
   }
 
-  const gift = new THREE.Mesh(
-    new THREE.BoxGeometry(0.4, 0.4, 0.4),
-    new THREE.MeshPhongMaterial({ color: 0x2196f3 })
-  );
-  gift.position.y = -0.35;
-  d.add(gift);
+  // Gift pack carried underneath, slightly bigger than the drone body, with
+  // ribbon bands and a bow on top.
+  const giftPack = new THREE.Group();
+  const packMat = new THREE.MeshPhongMaterial({ color: 0x2196f3 });
+  const ribbonMat = new THREE.MeshPhongMaterial({ color: 0xff3344 });
+
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), packMat);
+  giftPack.add(pack);
+
+  for (const rot of [0, Math.PI / 2]) {
+    const bandV = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.94, 0.12), ribbonMat);
+    bandV.rotation.y = rot;
+    giftPack.add(bandV);
+    const bandH = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.12, 0.94), ribbonMat);
+    bandH.rotation.y = rot;
+    giftPack.add(bandH);
+  }
+
+  for (const tilt of [Math.PI / 4, -Math.PI / 4]) {
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.05, 8, 12), ribbonMat);
+    bow.position.y = 0.5;
+    bow.rotation.set(Math.PI / 2, 0, tilt);
+    giftPack.add(bow);
+  }
+
+  giftPack.position.y = -0.75;
+  d.add(giftPack);
 
   const light = new THREE.Mesh(
     new THREE.SphereGeometry(0.08),
-    new THREE.MeshPhongMaterial({ color: 0xff0000, emissive: 0xaa0000 })
+    new THREE.MeshPhongMaterial({ color: 0x00ff00, emissive: 0x00aa00 })
   );
   light.position.y = 0.2;
   light.userData.blink = true;
   d.add(light);
+
+  // Enlarged and offset downward so the aura encloses the whole drone plus
+  // the gift pack it carries.
+  const aura = new THREE.Mesh(
+    new THREE.SphereGeometry(1.2, 16, 16),
+    new THREE.MeshPhongMaterial({
+      color: 0x44ff88, emissive: 0x22cc55,
+      transparent: true, opacity: 0.18, depthWrite: false,
+    })
+  );
+  aura.position.y = -0.3;
+  aura.userData.aura = true;
+  d.add(aura);
 
   d.position.y = 1.4;
   return d;
@@ -1326,7 +1362,14 @@ function animate() {
           if (m.userData && m.userData.blink) {
             // Smooth sine pulse for the beacon.
             const pulse = (Math.sin(t * 12) + 1) / 2;
-            m.material.emissive.setRGB(0.2 + pulse * 0.8, pulse * 0.02, pulse * 0.02);
+            m.material.emissive.setRGB(pulse * 0.02, 0.2 + pulse * 0.8, pulse * 0.02);
+          }
+          if (m.userData && m.userData.aura) {
+            // Faint pulsing aura so the collectible reads as special.
+            const p = (Math.sin(t * 4 + o.phase) + 1) / 2;
+            m.material.opacity = 0.12 + p * 0.12;
+            const s = 1 + p * 0.15;
+            m.scale.set(s, s, s);
           }
         });
       }
