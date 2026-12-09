@@ -40,7 +40,7 @@
   <h1>🎅 Santa's Sky Runner</h1>
   <p id="finalScoreWrap" style="display:none">Final Score:</p>
   <div class="score-big" id="finalScore" style="display:none">0</div>
-  <p>Fly over the city! Dodge drones, pigeons & winged Grinch-elves!</p>
+  <p>Fly over the city! Dodge skycrapers, winged Grinch-elves and innocent pigeons — collect gift drones!</p>
   <p>Fly over houses and drop presents down their chimneys 🎁</p>
   <p class="hint">← → arrow keys or A / D to switch lanes</p>
   <button id="startBtn">▶ Start</button>
@@ -386,7 +386,7 @@ function buildReindeer() {
 }
 
 /**
- * Builds a drone obstacle: dark body with four rotor arms, spinning rotors
+ * Builds a drone collectible: dark body with four rotor arms, spinning rotors
  * (flagged via userData.rotor), a blinking red light (userData.blink) and a
  * blue gift slung underneath. Returns the group positioned at y = 1.4.
  */
@@ -1039,15 +1039,15 @@ function buildCity() {
 // chooses one. These values must add up to 1; edit them here to rebalance the
 // mix.
 const SPAWN_RATIOS = [
-  { type: 'drone',     chance: 0.30 },
-  { type: 'pigeon',    chance: 0.30 },
-  { type: 'grinchElf', chance: 0.20 },
-  { type: 'tower',     chance: 0.30 },
+  { type: 'drone',     chance: 0.05 },
+  { type: 'pigeon',    chance: 0.20 },
+  { type: 'grinchElf', chance: 0.15 },
+  { type: 'tower',     chance: 0.60 },
 ];
 
 /**
  * Randomly selects an obstacle type according to the weighted SPAWN_RATIOS
- * table (drone 30%, pigeon 30%, grinchElf 20%, tower 30%).
+ * table (tower 60%, pigeon 20%, grinchElf 15%, drone 5%).
  */
 function pickObstacle() {
   let r = Math.random();
@@ -1378,6 +1378,16 @@ function animate() {
         const dx = Math.abs(santaGroup.position.x - o.group.position.x);
         if (o.type === 'chimney') {
           if (dx < 1.8) deliverPresents(o);
+        } else if (o.type === 'drone') {
+          // Gift drones are collectibles: flying into one collects it.
+          if (dx < 1.4) {
+            o.delivered = true;
+            score += 500;
+            scene.remove(o.group);
+            obstacles.splice(i, 1);
+            showFloatText("+500 🎁");
+            continue;
+          }
         } else {
           const hitWidth = (o.type === 'tower') ? 1.1 : 1.4;
           if (dx < hitWidth) {
