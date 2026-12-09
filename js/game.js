@@ -1,5 +1,5 @@
 /**
- * game.js — Core gameplay logic for Santa's Snow Runner.
+ * game.js — Core gameplay logic for Santa's Delivery Run.
  *
  * Owns the game rules on top of the shared state: obstacle spawning
  * (weighted type selection and wave patterns), keyboard lane control,

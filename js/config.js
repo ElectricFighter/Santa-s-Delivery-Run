@@ -1,5 +1,5 @@
 /**
- * config.js — Shared constants and global game state for Santa's Snow Runner.
+ * config.js — Shared constants and global game state for Santa's Delivery Run.
  *
  * Creates the global `SantaGame` namespace that every other game module
  * attaches to, and holds the tunable constants (lane layout, world bounds,

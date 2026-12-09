@@ -1,5 +1,5 @@
 /**
- * main.js — Entry point and main render loop for Santa's Snow Runner.
+ * main.js — Entry point and main render loop for Santa's Delivery Run.
  *
  * Boots the game: creates the Three.js scene, camera and renderer, adds the
  * lighting, ground, fog, moon, stars and snowfall, instantiates the models via

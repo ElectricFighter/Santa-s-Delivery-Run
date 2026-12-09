@@ -1,5 +1,5 @@
 /**
- * audio.js — Web Audio API sound effects for Santa's Snow Runner.
+ * audio.js — Web Audio API sound effects for Santa's Delivery Run.
  *
  * All effects are synthesised with the Web Audio API, so no audio files are
  * needed. The context is created lazily on the first user gesture (the start
