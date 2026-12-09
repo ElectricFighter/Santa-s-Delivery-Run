@@ -768,7 +768,9 @@
       new THREE.MeshPhongMaterial({ color: 0xeef4fb })
     );
     roof.rotation.y = Math.PI / 4;
-    roof.position.y = -3.5;
+    // Cone geometry is centered on its origin, so the center sits at
+    // body top (-5) + half the cone height to keep the base flush.
+    roof.position.y = -4;
     h.add(roof);
 
     const brick = new THREE.MeshPhongMaterial({ color: 0xa04030 });
